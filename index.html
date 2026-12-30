@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>은지니랑 태워니랑 ♥</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; background: #f6f7fb; color: #222; padding: 12px; max-width: 520px; margin-inline: auto; }
+    .header { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    h1 { font-size: 20px; margin: 0; color: #d6336c; }
+    .sync-pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .sync-live { background: #dcfce7; color: #166534; }
+    .sync-local { background: #fef3c7; color: #92400e; }
+    .sync-err { background: #fee2e2; color: #991b1b; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tabs button { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #e4e7f0; font-weight: 700; cursor: pointer; }
+    .tabs button.active { background: #ff5c8a; color: #fff; }
+    .card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 12px; }
+    .controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .controls button { border: none; background: #eee; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .day-name { font-size: 12px; font-weight: 700; color: #666; padding-bottom: 4px; }
+    .cell { min-height: 82px; border-radius: 8px; padding: 4px 3px; border: 1px solid #f0f0f0; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; gap: 2px; overflow: hidden; }
+    .cell.today { border: 2px solid #ff5c8a; }
+    .cell.selected { background: #fff0f4; }
+    .cell-top { display: flex; justify-content: space-between; align-items: center; gap: 2px; }
+    .date-num { font-size: 11px; font-weight: 700; }
+    .badge { font-size: 9px; border-radius: 4px; padding: 1px 3px; color: #fff; font-weight: 700; white-space: nowrap; }
+    .work { background: #475569; }
+    .off { background: #10b981; }
+    .cal-events { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+    .cal-ev { font-size: 9px; line-height: 1.25; background: #ffe5ec; color: #9d174d; border-radius: 3px; padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    input, textarea, button.primary { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #ddd; font-size: 14px; }
+    textarea { resize: vertical; min-height: 88px; line-height: 1.45; }
+    button.primary { background: #ff5c8a; color: #fff; border: none; font-weight: 700; margin-top: 8px; cursor: pointer; }
+    .event-item, .memo-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px; background: #f9f9fc; border-radius: 10px; margin-top: 8px; font-size: 13px; }
+    .memo-text { white-space: pre-wrap; word-break: break-word; flex: 1; line-height: 1.5; }
+    .memo-meta { font-size: 11px; color: #888; margin-top: 4px; }
+    .del-btn { flex-shrink: 0; padding: 5px 9px; font-size: 12px; background: #eee; border: none; border-radius: 6px; cursor: pointer; }
+    .anniv-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+    .dday { font-weight: 700; color: #ff5c8a; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>은지니랑 태워니랑 ♥</h1>
+    <span id="syncPill" class="sync-pill sync-local">로컬 모드</span>
+  </div>
+
+  <div class="tabs">
+    <button id="tabCal" class="active" onclick="switchTab('cal')">달력 · 일정</button>
+    <button id="tabAnniv" onclick="switchTab('anniv')">기념일</button>
+    <button id="tabMemo" onclick="switchTab('memo')">메모장</button>
+  </div>
+
+  <div id="viewCal">
+    <div class="card">
+      <div class="controls">
+        <button onclick="changeMonth(-1)">◀</button>
+        <strong id="monthTitle"></strong>
+        <button onclick="changeMonth(1)">▶</button>
+      </div>
+      <div class="grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="card">
+      <strong id="selectedDateTitle">날짜를 선택하세요</strong>
+      <div id="shiftInfo" style="font-size:13px; color:#555; margin-top:4px;"></div>
+      <div id="eventList"></div>
+      <div style="margin-top:10px;">
+        <input type="text" id="eventInput" placeholder="일정 입력 (예: 영화 보기, 병원 예약)" />
+        <button class="primary" onclick="addEvent()">일정 추가</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewAnniv" class="hidden">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:13px; color:#666;">우리가 함께한 지</div>
+      <div id="togetherDays" style="font-size:32px; font-weight:800; color:#ff5c8a; margin:6px 0;"></div>
+      <div style="font-size:12px; color:#888;">만난 날: 2025-07-06</div>
+    </div>
+    <div class="card">
+      <strong>기념일 목록</strong>
+      <div id="annivList"></div>
+    </div>
+  </div>
+
+  <div id="viewMemo" class="hidden">
+    <div class="card">
+      <strong>새 메모 작성</strong>
+      <div style="margin-top:8px;">
+        <textarea id="memoInput" placeholder="글자 수 제한 없이 자유롭게 메모를 적어보세요."></textarea>
+        <button class="primary" onclick="addMemo()">메모 추가</button>
+      </div>
+    </div>
+    <div class="card">
+      <strong>저장된 메모</strong>
+      <div id="memoList"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://otjhztgnyaajyicugtrk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_whshDKXQvGB0OD5fZ3ur3Q_MUxuNn67';
+    const COUPLE_ROOM = 'eunjin-taewon';
+
+    const START_DATE = '2025-07-06';
+    const BASE_DATE = '2026-12-25';
+    const ROTATION = ['B', 'C', 'A'];
+
+    const isSupabaseConfigured =
+      !SUPABASE_URL.includes('YOUR-PROJECT-REF') &&
+      !SUPABASE_ANON_KEY.includes('YOUR-ANON-KEY') &&
+      Boolean(window.supabase);
+
+    const sb = isSupabaseConfigured
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const state = {
+      viewYear: new Date().getFullYear(),
+      viewMonth: new Date().getMonth(),
+      selectedDate: toKey(new Date()),
+      eventsByDate: {},
+      memos: []
+    };
+
+    function toKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function parseDate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function diffDays(a, b) {
+      const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+      const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+      return Math.floor((utcA - utcB) / 86400000);
+    }
+    function getRotationShift(dateObj) {
+      const base = parseDate(BASE_DATE);
+      const diff = diffDays(dateObj, base);
+      const cycleIndex = Math.floor(diff / 8);
+      const dayInCycle = ((diff % 8) + 8) % 8;
+      const team = ROTATION[((cycleIndex % 3) + 3) % 3];
+      const isOff = dayInCycle >= 6;
+      return {
+        team, dayInCycle, isOff,
+        label: isOff ? `${team}휴` : `${team}근`,
+        desc: `${team}조 ${dayInCycle + 1}일차 (${isOff ? '휴무 2일 중' : '근무 6일 중'})`
+      };
+    }
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function setSyncPill(mode, text) {
+      const pill = document.getElementById('syncPill');
+      pill.textContent = text;
+      pill.className = 'sync-pill ' + (mode === 'live' ? 'sync-live' : mode === 'err' ? 'sync-err' : 'sync-local');
+    }
+
+    function saveLocalFallback() {
+      localStorage.setItem('et_events_v2', JSON.stringify(state.eventsByDate));
+      localStorage.setItem('et_memos_v2', JSON.stringify(state.memos));
+    }
+    function loadLocalFallback() {
+      state.eventsByDate = JSON.parse(localStorage.getItem('et_events_v2') || '{}');
+      state.memos = JSON.parse(localStorage.getItem('et_memos_v2') || '[]');
+    }
+
+    async function fetchAllData() {
+      if (!sb) {
+        loadLocalFallback();
+        setSyncPill('local', '로컬 모드');
+        renderCalendar(); renderDetail(); renderMemos();
+        return;
+      }
+
+      const [evRes, memoRes] = await Promise.all([
+        sb.from('et_events').select('id,event_date,content,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: true }),
+        sb.from('et_memos').select('id,content,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: false })
+      ]);
+
+      if (evRes.error || memoRes.error) {
+        loadLocalFallback();
+        setSyncPill('err', 'DB 연결 확인 필요');
+        renderCalendar(); renderDetail(); renderMemos();
+        return;
+      }
+
+      const map = {};
+      (evRes.data || []).forEach(row => {
+        if (!map[row.event_date]) map[row.event_date] = [];
+        map[row.event_date].push({ id: row.id, content: row.content });
+      });
+      state.eventsByDate = map;
+      state.memos = memoRes.data || [];
+      saveLocalFallback();
+      setSyncPill('live', '실시간 동기화');
+      renderCalendar(); renderDetail(); renderMemos();
+    }
+
+    function subscribeRealtime() {
+      if (!sb) return;
+      sb.channel('et-couple-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_events', filter: `couple_room=eq.${COUPLE_ROOM}` }, () => fetchAllData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_memos', filter: `couple_room=eq.${COUPLE_ROOM}` }, () => fetchAllData())
+        .subscribe(status => {
+          if (status === 'SUBSCRIBED') setSyncPill('live', '실시간 동기화');
+        });
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+      document.getElementById('monthTitle').textContent = `${state.viewYear}년 ${state.viewMonth + 1}월`;
+      ['일','월','화','수','목','금','토'].forEach(d => {
+        const el = document.createElement('div');
+        el.className = 'day-name'; el.textContent = d; grid.appendChild(el);
+      });
+      const first = new Date(state.viewYear, state.viewMonth, 1);
+      const lastDay = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+      for (let i = 0; i < first.getDay(); i++) grid.appendChild(document.createElement('div'));
+      const todayKey = toKey(new Date());
+      for (let d = 1; d <= lastDay; d++) {
+        const dateObj = new Date(state.viewYear, state.viewMonth, d);
+        const key = toKey(dateObj);
+        const shift = getRotationShift(dateObj);
+        const dayEvents = state.eventsByDate[key] || [];
+        const cell = document.createElement('div');
+        cell.className = 'cell' + (key === todayKey ? ' today' : '') + (key === state.selectedDate ? ' selected' : '');
+        cell.onclick = () => { state.selectedDate = key; renderCalendar(); renderDetail(); };
+        const previewHtml = dayEvents.slice(0, 2).map(ev => `<div class="cal-ev">${escapeHtml(ev.content)}</div>`).join('') +
+          (dayEvents.length > 2 ? `<div class="cal-ev">+${dayEvents.length - 2}개 더</div>` : '');
+        cell.innerHTML = `<div class="cell-top"><span class="date-num">${d}</span><span class="badge ${shift.isOff ? 'off' : 'work'}">${shift.label}</span></div><div class="cal-events">${previewHtml}</div>`;
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderDetail() {
+      const dateObj = parseDate(state.selectedDate);
+      const shift = getRotationShift(dateObj);
+      document.getElementById('selectedDateTitle').textContent = state.selectedDate;
+      document.getElementById('shiftInfo').textContent = `근무표: ${shift.desc}`;
+      const list = document.getElementById('eventList');
+      list.innerHTML = '';
+      (state.eventsByDate[state.selectedDate] || []).forEach(ev => {
+        const row = document.createElement('div');
+        row.className = 'event-item';
+        row.innerHTML = `<span class="memo-text">${escapeHtml(ev.content)}</span><button class="del-btn" onclick="deleteEvent('${ev.id}')">삭제</button>`;
+        list.appendChild(row);
+      });
+    }
+
+    async function addEvent() {
+      const input = document.getElementById('eventInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      if (!sb) {
+        if (!state.eventsByDate[state.selectedDate]) state.eventsByDate[state.selectedDate] = [];
+        state.eventsByDate[state.selectedDate].push({ id: String(Date.now()), content: val });
+        saveLocalFallback(); renderCalendar(); renderDetail(); return;
+      }
+      const { error } = await sb.from('et_events').insert({ couple_room: COUPLE_ROOM, event_date: state.selectedDate, content: val });
+      if (!error) await fetchAllData();
+      else alert('일정 저장 실패: ' + error.message);
+    }
+
+    async function deleteEvent(id) {
+      if (!sb) {
+        const arr = state.eventsByDate[state.selectedDate] || [];
+        state.eventsByDate[state.selectedDate] = arr.filter(e => e.id !== id);
+        if (!state.eventsByDate[state.selectedDate].length) delete state.eventsByDate[state.selectedDate];
+        saveLocalFallback(); renderCalendar(); renderDetail(); return;
+      }
+      const { error } = await sb.from('et_events').delete().eq('id', id);
+      if (!error) await fetchAllData();
+      else alert('일정 삭제 실패: ' + error.message);
+    }
+
+    function renderAnniv() {
+      const start = parseDate(START_DATE);
+      const today = new Date();
+      document.getElementById('togetherDays').textContent = `${diffDays(today, start) + 1}일째`;
+      const milestones = [];
+      [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000].forEach(n => {
+        milestones.push({ title: `${n}일`, date: new Date(start.getFullYear(), start.getMonth(), start.getDate() + (n - 1)) });
+      });
+      for (let y = 1; y <= 10; y++) {
+        milestones.push({ title: `${y}주년`, date: new Date(start.getFullYear() + y, start.getMonth(), start.getDate()) });
+      }
+      milestones.sort((a, b) => a.date - b.date);
+      const list = document.getElementById('annivList');
+      list.innerHTML = '';
+      milestones.forEach(m => {
+        const rem = diffDays(m.date, today);
+        const dday = rem === 0 ? 'D-DAY' : (rem > 0 ? `D-${rem}` : `D+${Math.abs(rem)}`);
+        const shift = getRotationShift(m.date);
+        const row = document.createElement('div');
+        row.className = 'anniv-row';
+        row.innerHTML = `<div><strong>${m.title}</strong> <span style="font-size:12px; color:#777;">(${toKey(m.date)} · ${shift.label})</span></div><div class="dday">${dday}</div>`;
+        list.appendChild(row);
+      });
+    }
+
+    async function addMemo() {
+      const input = document.getElementById('memoInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      if (!sb) {
+        state.memos.unshift({ id: String(Date.now()), content: text, created_at: new Date().toISOString() });
+        saveLocalFallback(); renderMemos(); return;
+      }
+      const { error } = await sb.from('et_memos').insert({ couple_room: COUPLE_ROOM, content: text });
+      if (!error) await fetchAllData();
+      else alert('메모 저장 실패: ' + error.message);
+    }
+
+    async function deleteMemo(id) {
+      if (!sb) {
+        state.memos = state.memos.filter(m => m.id !== id);
+        saveLocalFallback(); renderMemos(); return;
+      }
+      const { error } = await sb.from('et_memos').delete().eq('id', id);
+      if (!error) await fetchAllData();
+      else alert('메모 삭제 실패: ' + error.message);
+    }
+
+    function renderMemos() {
+      const list = document.getElementById('memoList');
+      if (!state.memos.length) {
+        list.innerHTML = '<div style="font-size:13px; color:#888; margin-top:8px;">아직 작성된 메모가 없어요.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      state.memos.forEach(m => {
+        const timeStr = new Date(m.created_at).toLocaleString('ko-KR');
+        const row = document.createElement('div');
+        row.className = 'memo-item';
+        row.innerHTML = `<div style="flex:1; min-width:0;"><div class="memo-text">${escapeHtml(m.content)}</div><div class="memo-meta">${escapeHtml(timeStr)}</div></div><button class="del-btn" onclick="deleteMemo('${m.id}')">삭제</button>`;
+        list.appendChild(row);
+      });
+    }
+
+    function changeMonth(delta) {
+      state.viewMonth += delta;
+      if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
+      if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
+      renderCalendar();
+    }
+
+    function switchTab(tab) {
+      ['cal','anniv','memo'].forEach(t => {
+        document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      });
+      if (tab === 'anniv') renderAnniv();
+      if (tab === 'memo') renderMemos();
+    }
+
+    fetchAllData().then(subscribeRealtime);
+  </script>
+</body>
+</html>
