@@ -35,9 +35,11 @@
     .sync-live { background: #dcfce7; color: #166534; }
     .sync-local { background: #fef3c7; color: #92400e; }
     .sync-err { background: #fee2e2; color: #991b1b; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-    .tabs button { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #e4e7f0; font-weight: 700; cursor: pointer; }
+
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+    .tabs button { padding: 9px 4px; border: none; border-radius: 10px; background: #e4e7f0; font-weight: 700; font-size: 12px; cursor: pointer; }
     .tabs button.active { background: #ff5c8a; color: #fff; }
+
     .card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 12px; }
     .controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .controls button { border: none; background: #eee; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
@@ -54,16 +56,12 @@
     .cal-events { display: flex; flex-direction: column; gap: 2px; text-align: left; }
     .cal-ev { font-size: 9px; line-height: 1.25; border-radius: 3px; padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
-    /* 컬러 테마 팔레트 */
     .color-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
-    .color-chip {
-      width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
-      cursor: pointer; padding: 0; position: relative;
-    }
+    .color-chip { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
     .color-chip.active { border-color: #222; transform: scale(1.12); box-shadow: 0 0 0 2px #fff inset; }
     .color-label { font-size: 12px; color: #666; font-weight: 600; }
 
-    input, textarea, button.primary { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #ddd; font-size: 14px; }
+    input, textarea, select, button.primary { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #ddd; font-size: 14px; }
     textarea { resize: vertical; min-height: 88px; line-height: 1.45; }
     button.primary { background: #ff5c8a; color: #fff; border: none; font-weight: 700; margin-top: 8px; cursor: pointer; }
     .event-item, .memo-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; background: #f9f9fc; border-radius: 10px; margin-top: 8px; font-size: 13px; border-left: 4px solid #ff5c8a; }
@@ -71,24 +69,58 @@
     .memo-text { white-space: pre-wrap; word-break: break-word; flex: 1; line-height: 1.5; }
     .memo-meta { font-size: 11px; color: #888; margin-top: 4px; }
     .btn-group { display: flex; gap: 4px; flex-shrink: 0; }
-    .del-btn, .color-btn { padding: 5px 8px; font-size: 11px; background: #eee; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .del-btn, .color-btn, .edit-btn { padding: 5px 8px; font-size: 11px; background: #eee; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .edit-btn { background: #ffe4e6; color: #9f1239; }
     .anniv-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
     .dday { font-weight: 700; color: #ff5c8a; }
     .hidden { display: none; }
 
-    /* 모달(일정 색상 변경용) */
+    /* 감성 액자 갤러리 */
+    .photo-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 10px; }
+    .frame-card {
+      padding: 14px 14px 18px;
+      border-radius: 12px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+      position: relative;
+    }
+    .frame-polaroid {
+      background: #fffdf9;
+      border: 1px solid #efe7dc;
+    }
+    .frame-gold {
+      background: linear-gradient(135deg, #f3d59b 0%, #c89d54 50%, #f5dfad 100%);
+      padding: 12px;
+    }
+    .frame-gold .frame-inner { background: #fffdf9; padding: 10px; border-radius: 6px; }
+    .frame-wood {
+      background: linear-gradient(145deg, #8b5a2b, #5c3a1b);
+      padding: 12px;
+    }
+    .frame-wood .frame-inner { background: #faf5ef; padding: 10px; border-radius: 6px; }
+    .frame-img {
+      width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+      border-radius: 6px; display: block; cursor: pointer;
+    }
+    .frame-caption {
+      margin-top: 10px; font-size: 14px; font-weight: 600; color: #333;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .frame-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 8px; font-size: 11px; color: #777;
+    }
+
+    /* 모달 공통 */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
       display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10000;
     }
     .modal-backdrop.hidden { display: none; }
-    .modal-card { width: 100%; max-width: 360px; background: #fff; border-radius: 16px; padding: 18px; }
+    .modal-card { width: 100%; max-width: 380px; background: #fff; border-radius: 16px; padding: 18px; }
     .theme-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
-    .theme-opt {
-      display: flex; align-items: center; gap: 8px; padding: 8px 10px;
-      border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; cursor: pointer; font-size: 12px; font-weight: 600;
-    }
+    .theme-opt { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; cursor: pointer; font-size: 12px; font-weight: 600; }
     .theme-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+    .lightbox-img { width: 100%; max-height: 75vh; object-fit: contain; border-radius: 10px; }
   </style>
 </head>
 <body>
@@ -122,11 +154,13 @@
     </div>
 
     <div class="tabs">
-      <button id="tabCal" class="active" onclick="switchTab('cal')">달력 · 일정</button>
+      <button id="tabCal" class="active" onclick="switchTab('cal')">달력·일정</button>
       <button id="tabAnniv" onclick="switchTab('anniv')">기념일</button>
       <button id="tabMemo" onclick="switchTab('memo')">메모장</button>
+      <button id="tabPhoto" onclick="switchTab('photo')">사진첩</button>
     </div>
 
+    <!-- 1. 달력 -->
     <div id="viewCal">
       <div class="card">
         <div class="controls">
@@ -149,6 +183,7 @@
       </div>
     </div>
 
+    <!-- 2. 기념일 -->
     <div id="viewAnniv" class="hidden">
       <div class="card" style="text-align:center;">
         <div style="font-size:13px; color:#666;">우리가 함께한 지</div>
@@ -161,6 +196,7 @@
       </div>
     </div>
 
+    <!-- 3. 메모장 -->
     <div id="viewMemo" class="hidden">
       <div class="card">
         <strong>새 메모 작성</strong>
@@ -174,9 +210,27 @@
         <div id="memoList"></div>
       </div>
     </div>
+
+    <!-- 4. 사진첩 (감성 액자) -->
+    <div id="viewPhoto" class="hidden">
+      <div class="card">
+        <strong>커플 사진 올리기</strong>
+        <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+          <input type="file" id="photoFileInput" accept="image/*" />
+          <select id="photoFrameSelect">
+            <option value="polaroid">액자 스타일: 클래식 폴라로이드</option>
+            <option value="gold">액자 스타일: 로즈 골드 액자</option>
+            <option value="wood">액자 스타일: 빈티지 우드 프레임</option>
+          </select>
+          <input type="text" id="photoCaptionInput" placeholder="한 줄 기록 (예: 첫 바다 여행 ♥)" />
+          <button class="primary" onclick="addPhoto()">액자에 사진 넣기</button>
+        </div>
+      </div>
+      <div class="photo-grid" id="photoList"></div>
+    </div>
   </div>
 
-  <!-- 일정 색상 변경 모달 -->
+  <!-- 색상 변경 모달 -->
   <div id="colorModal" class="modal-backdrop hidden" onclick="closeColorModal(event)">
     <div class="modal-card">
       <strong>컬러 테마 선택</strong>
@@ -185,8 +239,28 @@
     </div>
   </div>
 
+  <!-- 일정 텍스트 수정 모달 -->
+  <div id="editEventModal" class="modal-backdrop hidden" onclick="closeEditModal(event)">
+    <div class="modal-card">
+      <strong>일정 내용 수정</strong>
+      <div style="margin-top:10px;">
+        <input type="text" id="editEventInput" placeholder="수정할 일정 내용" />
+        <button class="primary" onclick="saveEditedEvent()">수정 저장</button>
+        <button class="del-btn" style="width:100%; padding:8px; margin-top:6px;" onclick="closeEditModal()">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사진 확대 보기 모달 -->
+  <div id="lightboxModal" class="modal-backdrop hidden" onclick="closeLightbox(event)">
+    <div class="modal-card" style="max-width:460px; padding:12px;">
+      <img id="lightboxImg" class="lightbox-img" src="" alt="" />
+      <div id="lightboxCaption" style="margin-top:10px; font-size:14px; font-weight:600; text-align:center;"></div>
+      <button class="del-btn" style="width:100%; padding:8px; margin-top:10px;" onclick="closeLightbox()">닫기</button>
+    </div>
+  </div>
+
   <script>
-    // 스크린샷 컬러 테마 10종
     const COLOR_THEMES = {
       emerald:  { name: '에메랄드 그린', main: '#10b981', bg: '#d1fae5', text: '#065f46' },
       cyan:     { name: '모던 사이언',   main: '#06b6d4', bg: '#cffafe', text: '#155e75' },
@@ -203,98 +277,12 @@
     const APP_PIN = '0706';
     let pinInput = '';
     let selectedNewColor = 'rose';
-    let editingEventId = null;
-
-    function getTheme(key) {
-      return COLOR_THEMES[key] || COLOR_THEMES.rose;
-    }
-
-    function renderColorPicker() {
-      const row = document.getElementById('newEventColorRow');
-      const theme = getTheme(selectedNewColor);
-      row.innerHTML = Object.entries(COLOR_THEMES).map(([k, t]) =>
-        `<button type="button" class="color-chip ${k === selectedNewColor ? 'active' : ''}" style="background:${t.main}" title="${t.name}" onclick="selectNewColor('${k}')"></button>`
-      ).join('') + `<span class="color-label">${theme.name}</span>`;
-    }
-
-    function selectNewColor(key) {
-      selectedNewColor = key;
-      renderColorPicker();
-    }
-
-    function openColorModal(eventId) {
-      editingEventId = eventId;
-      const list = document.getElementById('modalThemeList');
-      list.innerHTML = Object.entries(COLOR_THEMES).map(([k, t]) =>
-        `<button type="button" class="theme-opt" onclick="applyEventColor('${k}')">
-          <span class="theme-dot" style="background:${t.main}"></span>
-          <span>${t.name}</span>
-        </button>`
-      ).join('');
-      document.getElementById('colorModal').classList.remove('hidden');
-    }
-
-    function closeColorModal(e) {
-      if (e && e.target.id !== 'colorModal') return;
-      editingEventId = null;
-      document.getElementById('colorModal').classList.add('hidden');
-    }
-
-    async function applyEventColor(colorKey) {
-      const id = editingEventId;
-      const dateKey = state.selectedDate;
-      closeColorModal();
-      if (!id) return;
-
-      const arr = state.eventsByDate[dateKey] || [];
-      const target = arr.find(e => e.id === id);
-      if (!target) return;
-      const prevColor = target.color;
-      target.color = colorKey;
-      saveLocalFallback(); renderCalendar(); renderDetail();
-
-      if (!sb || String(id).startsWith('temp-')) return;
-      const { error } = await sb.from('et_events').update({ color: colorKey }).eq('id', id);
-      if (error) {
-        target.color = prevColor;
-        saveLocalFallback(); renderCalendar(); renderDetail();
-        alert('색상 변경 실패: ' + error.message);
-      }
-    }
-
-    function updatePinDots() {
-      document.querySelectorAll('#pinDots .pin-dot').forEach((dot, idx) => dot.classList.toggle('filled', idx < pinInput.length));
-    }
-    function unlockApp() {
-      sessionStorage.setItem('et_unlocked', '1');
-      document.getElementById('lockScreen').classList.add('hidden');
-      document.getElementById('appRoot').classList.remove('hidden');
-      loadLocalFallback();
-      renderColorPicker();
-      renderCalendar(); renderDetail(); renderMemos();
-      fetchAllData().then(subscribeRealtime);
-    }
-    function pressPin(num) {
-      if (pinInput.length >= 4) return;
-      document.getElementById('pinError').textContent = '';
-      pinInput += num; updatePinDots();
-      if (pinInput.length === 4) {
-        if (pinInput === APP_PIN) setTimeout(unlockApp, 80);
-        else {
-          const dotsEl = document.getElementById('pinDots');
-          document.getElementById('pinError').textContent = '비밀번호가 일치하지 않아요';
-          dotsEl.classList.remove('shake'); void dotsEl.offsetWidth; dotsEl.classList.add('shake');
-          setTimeout(() => { pinInput = ''; updatePinDots(); }, 300);
-        }
-      }
-    }
-    function backspacePin() { pinInput = pinInput.slice(0, -1); updatePinDots(); }
-    function clearPin() { pinInput = ''; document.getElementById('pinError').textContent = ''; updatePinDots(); }
+    let editingColorEventId = null;
+    let editingTextEventId = null;
 
     const SUPABASE_URL = 'https://otjhztgnyaajyicugtrk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_whshDKXQvGB0OD5fZ3ur3Q_MUxuNn67';
     const COUPLE_ROOM = 'eunjin-taewon';
-
     const START_DATE = '2025-07-06';
     const BASE_DATE = '2026-12-25';
     const ROTATION = ['B', 'C', 'A'];
@@ -306,7 +294,8 @@
       viewMonth: new Date().getMonth(),
       selectedDate: toKey(new Date()),
       eventsByDate: {},
-      memos: []
+      memos: [],
+      photos: []
     };
 
     function toKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -329,17 +318,109 @@
     function saveLocalFallback() {
       localStorage.setItem('et_events_v2', JSON.stringify(state.eventsByDate));
       localStorage.setItem('et_memos_v2', JSON.stringify(state.memos));
+      try { localStorage.setItem('et_photos_v1', JSON.stringify(state.photos)); } catch (_) {}
     }
     function loadLocalFallback() {
       state.eventsByDate = JSON.parse(localStorage.getItem('et_events_v2') || '{}');
       state.memos = JSON.parse(localStorage.getItem('et_memos_v2') || '[]');
+      state.photos = JSON.parse(localStorage.getItem('et_photos_v1') || '[]');
+    }
+
+    function updatePinDots() { document.querySelectorAll('#pinDots .pin-dot').forEach((dot, idx) => dot.classList.toggle('filled', idx < pinInput.length)); }
+    function unlockApp() {
+      sessionStorage.setItem('et_unlocked', '1');
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('appRoot').classList.remove('hidden');
+      loadLocalFallback();
+      renderColorPicker(); renderCalendar(); renderDetail(); renderMemos(); renderPhotos();
+      fetchAllData().then(subscribeRealtime);
+    }
+    function pressPin(num) {
+      if (pinInput.length >= 4) return;
+      document.getElementById('pinError').textContent = '';
+      pinInput += num; updatePinDots();
+      if (pinInput.length === 4) {
+        if (pinInput === APP_PIN) setTimeout(unlockApp, 80);
+        else {
+          const dotsEl = document.getElementById('pinDots');
+          document.getElementById('pinError').textContent = '비밀번호가 일치하지 않아요';
+          dotsEl.classList.remove('shake'); void dotsEl.offsetWidth; dotsEl.classList.add('shake');
+          setTimeout(() => { pinInput = ''; updatePinDots(); }, 300);
+        }
+      }
+    }
+    function backspacePin() { pinInput = pinInput.slice(0, -1); updatePinDots(); }
+    function clearPin() { pinInput = ''; document.getElementById('pinError').textContent = ''; updatePinDots(); }
+
+    function getTheme(key) { return COLOR_THEMES[key] || COLOR_THEMES.rose; }
+    function renderColorPicker() {
+      const row = document.getElementById('newEventColorRow');
+      const theme = getTheme(selectedNewColor);
+      row.innerHTML = Object.entries(COLOR_THEMES).map(([k, t]) =>
+        `<button type="button" class="color-chip ${k === selectedNewColor ? 'active' : ''}" style="background:${t.main}" title="${t.name}" onclick="selectNewColor('${k}')"></button>`
+      ).join('') + `<span class="color-label">${theme.name}</span>`;
+    }
+    function selectNewColor(key) { selectedNewColor = key; renderColorPicker(); }
+
+    function openColorModal(eventId) {
+      editingColorEventId = eventId;
+      document.getElementById('modalThemeList').innerHTML = Object.entries(COLOR_THEMES).map(([k, t]) =>
+        `<button type="button" class="theme-opt" onclick="applyEventColor('${k}')">
+          <span class="theme-dot" style="background:${t.main}"></span><span>${t.name}</span>
+        </button>`
+      ).join('');
+      document.getElementById('colorModal').classList.remove('hidden');
+    }
+    function closeColorModal(e) {
+      if (e && e.target.id !== 'colorModal') return;
+      editingColorEventId = null; document.getElementById('colorModal').classList.add('hidden');
+    }
+    async function applyEventColor(colorKey) {
+      const id = editingColorEventId; const dateKey = state.selectedDate; closeColorModal();
+      if (!id) return;
+      const target = (state.eventsByDate[dateKey] || []).find(e => e.id === id);
+      if (!target) return;
+      const prev = target.color; target.color = colorKey;
+      saveLocalFallback(); renderCalendar(); renderDetail();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_events').update({ color: colorKey }).eq('id', id);
+      if (error) { target.color = prev; saveLocalFallback(); renderCalendar(); renderDetail(); alert('색상 변경 실패: ' + error.message); }
+    }
+
+    function openEditModal(eventId) {
+      const target = (state.eventsByDate[state.selectedDate] || []).find(e => e.id === eventId);
+      if (!target) return;
+      editingTextEventId = eventId;
+      document.getElementById('editEventInput').value = target.content;
+      document.getElementById('editEventModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('editEventInput').focus(), 50);
+    }
+    function closeEditModal(e) {
+      if (e && e.target.id !== 'editEventModal') return;
+      editingTextEventId = null; document.getElementById('editEventModal').classList.add('hidden');
+    }
+    async function saveEditedEvent() {
+      const id = editingTextEventId;
+      const newText = document.getElementById('editEventInput').value.trim();
+      const dateKey = state.selectedDate;
+      if (!id || !newText) return;
+      const target = (state.eventsByDate[dateKey] || []).find(e => e.id === id);
+      if (!target) return;
+      const prev = target.content;
+      target.content = newText;
+      closeEditModal();
+      saveLocalFallback(); renderCalendar(); renderDetail();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_events').update({ content: newText }).eq('id', id);
+      if (error) { target.content = prev; saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 수정 실패: ' + error.message); }
     }
 
     async function fetchAllData() {
       if (!sb) { setSyncPill('local', '로컬 모드'); return; }
-      const [evRes, memoRes] = await Promise.all([
+      const [evRes, memoRes, photoRes] = await Promise.all([
         sb.from('et_events').select('id,event_date,content,color,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: true }),
-        sb.from('et_memos').select('id,content,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: false })
+        sb.from('et_memos').select('id,content,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: false }),
+        sb.from('et_photos').select('id,caption,frame_style,image_data,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: false })
       ]);
       if (evRes.error || memoRes.error) { setSyncPill('err', 'DB 연결 확인 필요'); return; }
       const map = {};
@@ -349,9 +430,10 @@
       });
       state.eventsByDate = map;
       state.memos = memoRes.data || [];
+      if (!photoRes.error) state.photos = photoRes.data || [];
       saveLocalFallback();
       setSyncPill('live', '실시간 동기화');
-      renderCalendar(); renderDetail(); renderMemos();
+      renderCalendar(); renderDetail(); renderMemos(); renderPhotos();
     }
 
     function subscribeRealtime() {
@@ -361,12 +443,9 @@
           const { eventType, new: n, old: o } = payload;
           if (eventType === 'INSERT' && n) {
             if (!state.eventsByDate[n.event_date]) state.eventsByDate[n.event_date] = [];
-            if (!state.eventsByDate[n.event_date].some(e => e.id === n.id)) {
-              state.eventsByDate[n.event_date].push({ id: n.id, content: n.content, color: n.color || 'rose' });
-            }
+            if (!state.eventsByDate[n.event_date].some(e => e.id === n.id)) state.eventsByDate[n.event_date].push({ id: n.id, content: n.content, color: n.color || 'rose' });
           } else if (eventType === 'UPDATE' && n) {
-            const arr = state.eventsByDate[n.event_date] || [];
-            const item = arr.find(e => e.id === n.id);
+            const item = (state.eventsByDate[n.event_date] || []).find(e => e.id === n.id);
             if (item) { item.content = n.content; item.color = n.color || 'rose'; }
           } else if (eventType === 'DELETE' && o) {
             Object.keys(state.eventsByDate).forEach(k => {
@@ -378,31 +457,32 @@
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'et_memos', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
           const { eventType, new: n, old: o } = payload;
-          if (eventType === 'INSERT' && n) {
-            if (!state.memos.some(m => m.id === n.id)) state.memos.unshift(n);
-          } else if (eventType === 'DELETE' && o) {
-            state.memos = state.memos.filter(m => m.id !== o.id);
-          } else { fetchAllData(); return; }
+          if (eventType === 'INSERT' && n && !state.memos.some(m => m.id === n.id)) state.memos.unshift(n);
+          else if (eventType === 'DELETE' && o) state.memos = state.memos.filter(m => m.id !== o.id);
+          else { fetchAllData(); return; }
           saveLocalFallback(); renderMemos();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_photos', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
+          const { eventType, new: n, old: o } = payload;
+          if (eventType === 'INSERT' && n && !state.photos.some(p => p.id === n.id)) state.photos.unshift(n);
+          else if (eventType === 'DELETE' && o) state.photos = state.photos.filter(p => p.id !== o.id);
+          else { fetchAllData(); return; }
+          saveLocalFallback(); renderPhotos();
         })
         .subscribe(status => { if (status === 'SUBSCRIBED') setSyncPill('live', '실시간 동기화'); });
     }
 
     function renderCalendar() {
-      const grid = document.getElementById('calendarGrid');
-      grid.innerHTML = '';
+      const grid = document.getElementById('calendarGrid'); grid.innerHTML = '';
       document.getElementById('monthTitle').textContent = `${state.viewYear}년 ${state.viewMonth + 1}월`;
-      ['일','월','화','수','목','금','토'].forEach(d => {
-        const el = document.createElement('div'); el.className = 'day-name'; el.textContent = d; grid.appendChild(el);
-      });
+      ['일','월','화','수','목','금','토'].forEach(d => { const el = document.createElement('div'); el.className = 'day-name'; el.textContent = d; grid.appendChild(el); });
       const first = new Date(state.viewYear, state.viewMonth, 1);
       const lastDay = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
       for (let i = 0; i < first.getDay(); i++) grid.appendChild(document.createElement('div'));
       const todayKey = toKey(new Date());
       for (let d = 1; d <= lastDay; d++) {
         const dateObj = new Date(state.viewYear, state.viewMonth, d);
-        const key = toKey(dateObj);
-        const shift = getRotationShift(dateObj);
+        const key = toKey(dateObj); const shift = getRotationShift(dateObj);
         const dayEvents = state.eventsByDate[key] || [];
         const cell = document.createElement('div');
         cell.className = 'cell' + (key === todayKey ? ' today' : '') + (key === state.selectedDate ? ' selected' : '');
@@ -420,16 +500,14 @@
       const shift = getRotationShift(parseDate(state.selectedDate));
       document.getElementById('selectedDateTitle').textContent = state.selectedDate;
       document.getElementById('shiftInfo').textContent = `근무표: ${shift.desc}`;
-      const list = document.getElementById('eventList');
-      list.innerHTML = '';
+      const list = document.getElementById('eventList'); list.innerHTML = '';
       (state.eventsByDate[state.selectedDate] || []).forEach(ev => {
         const t = getTheme(ev.color);
-        const row = document.createElement('div');
-        row.className = 'event-item';
-        row.style.borderLeftColor = t.main;
+        const row = document.createElement('div'); row.className = 'event-item'; row.style.borderLeftColor = t.main;
         row.innerHTML = `
           <span class="memo-text">${escapeHtml(ev.content)}</span>
           <div class="btn-group">
+            <button class="edit-btn" onclick="openEditModal('${ev.id}')">수정</button>
             <button class="color-btn" onclick="openColorModal('${ev.id}')">색상</button>
             <button class="del-btn" onclick="deleteEvent('${ev.id}')">삭제</button>
           </div>`;
@@ -438,55 +516,37 @@
     }
 
     async function addEvent() {
-      const input = document.getElementById('eventInput');
-      const val = input.value.trim();
-      if (!val) return;
+      const input = document.getElementById('eventInput'); const val = input.value.trim(); if (!val) return;
       input.value = '';
-
-      const dateKey = state.selectedDate;
-      const colorKey = selectedNewColor;
-      const tempId = 'temp-' + Date.now();
+      const dateKey = state.selectedDate; const colorKey = selectedNewColor; const tempId = 'temp-' + Date.now();
       if (!state.eventsByDate[dateKey]) state.eventsByDate[dateKey] = [];
       state.eventsByDate[dateKey].push({ id: tempId, content: val, color: colorKey });
       saveLocalFallback(); renderCalendar(); renderDetail();
-
       if (!sb) return;
-      const { data, error } = await sb.from('et_events')
-        .insert({ couple_room: COUPLE_ROOM, event_date: dateKey, content: val, color: colorKey })
-        .select('id,event_date,content,color').single();
-
+      const { data, error } = await sb.from('et_events').insert({ couple_room: COUPLE_ROOM, event_date: dateKey, content: val, color: colorKey }).select('id,event_date,content,color').single();
       if (error) {
         state.eventsByDate[dateKey] = (state.eventsByDate[dateKey] || []).filter(e => e.id !== tempId);
         if (!state.eventsByDate[dateKey].length) delete state.eventsByDate[dateKey];
-        saveLocalFallback(); renderCalendar(); renderDetail();
-        alert('일정 저장 실패: ' + error.message);
+        saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 저장 실패: ' + error.message);
       } else if (data) {
-        const arr = state.eventsByDate[dateKey] || [];
-        const idx = arr.findIndex(e => e.id === tempId);
+        const arr = state.eventsByDate[dateKey] || []; const idx = arr.findIndex(e => e.id === tempId);
         if (idx !== -1) arr[idx] = { id: data.id, content: data.content, color: data.color || colorKey };
         saveLocalFallback(); renderCalendar(); renderDetail();
       }
     }
 
     async function deleteEvent(id) {
-      const dateKey = state.selectedDate;
-      const backup = [...(state.eventsByDate[dateKey] || [])];
+      const dateKey = state.selectedDate; const backup = [...(state.eventsByDate[dateKey] || [])];
       state.eventsByDate[dateKey] = backup.filter(e => e.id !== id);
       if (!state.eventsByDate[dateKey].length) delete state.eventsByDate[dateKey];
       saveLocalFallback(); renderCalendar(); renderDetail();
-
       if (!sb || String(id).startsWith('temp-')) return;
       const { error } = await sb.from('et_events').delete().eq('id', id);
-      if (error) {
-        state.eventsByDate[dateKey] = backup;
-        saveLocalFallback(); renderCalendar(); renderDetail();
-        alert('일정 삭제 실패: ' + error.message);
-      }
+      if (error) { state.eventsByDate[dateKey] = backup; saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 삭제 실패: ' + error.message); }
     }
 
     function renderAnniv() {
-      const start = parseDate(START_DATE);
-      const today = new Date();
+      const start = parseDate(START_DATE); const today = new Date();
       document.getElementById('togetherDays').textContent = `${diffDays(today, start) + 1}일째`;
       const milestones = [];
       [100,200,300,400,500,600,700,800,900,1000,1500,2000].forEach(n => milestones.push({ title: `${n}일`, date: new Date(start.getFullYear(), start.getMonth(), start.getDate() + (n - 1)) }));
@@ -504,51 +564,28 @@
     }
 
     async function addMemo() {
-      const input = document.getElementById('memoInput');
-      const text = input.value.trim();
-      if (!text) return;
+      const input = document.getElementById('memoInput'); const text = input.value.trim(); if (!text) return;
       input.value = '';
-
       const tempId = 'temp-' + Date.now();
       state.memos.unshift({ id: tempId, content: text, created_at: new Date().toISOString() });
       saveLocalFallback(); renderMemos();
-
       if (!sb) return;
-      const { data, error } = await sb.from('et_memos')
-        .insert({ couple_room: COUPLE_ROOM, content: text })
-        .select('id,content,created_at').single();
-
-      if (error) {
-        state.memos = state.memos.filter(m => m.id !== tempId);
-        saveLocalFallback(); renderMemos();
-        alert('메모 저장 실패: ' + error.message);
-      } else if (data) {
-        const idx = state.memos.findIndex(m => m.id === tempId);
-        if (idx !== -1) state.memos[idx] = data;
-        saveLocalFallback(); renderMemos();
-      }
+      const { data, error } = await sb.from('et_memos').insert({ couple_room: COUPLE_ROOM, content: text }).select('id,content,created_at').single();
+      if (error) { state.memos = state.memos.filter(m => m.id !== tempId); saveLocalFallback(); renderMemos(); alert('메모 저장 실패: ' + error.message); }
+      else if (data) { const idx = state.memos.findIndex(m => m.id === tempId); if (idx !== -1) state.memos[idx] = data; saveLocalFallback(); renderMemos(); }
     }
 
     async function deleteMemo(id) {
-      const backup = [...state.memos];
-      state.memos = state.memos.filter(m => m.id !== id);
+      const backup = [...state.memos]; state.memos = state.memos.filter(m => m.id !== id);
       saveLocalFallback(); renderMemos();
-
       if (!sb || String(id).startsWith('temp-')) return;
       const { error } = await sb.from('et_memos').delete().eq('id', id);
-      if (error) {
-        state.memos = backup;
-        saveLocalFallback(); renderMemos();
-        alert('메모 삭제 실패: ' + error.message);
-      }
+      if (error) { state.memos = backup; saveLocalFallback(); renderMemos(); alert('메모 삭제 실패: ' + error.message); }
     }
 
     function renderMemos() {
       const list = document.getElementById('memoList');
-      if (!state.memos.length) {
-        list.innerHTML = '<div style="font-size:13px; color:#888; margin-top:8px;">아직 작성된 메모가 없어요.</div>';
-        return;
-      }
+      if (!state.memos.length) { list.innerHTML = '<div style="font-size:13px; color:#888; margin-top:8px;">아직 작성된 메모가 없어요.</div>'; return; }
       list.innerHTML = '';
       state.memos.forEach(m => {
         const timeStr = new Date(m.created_at).toLocaleString('ko-KR');
@@ -556,6 +593,104 @@
         row.innerHTML = `<div style="flex:1; min-width:0;"><div class="memo-text">${escapeHtml(m.content)}</div><div class="memo-meta">${escapeHtml(timeStr)}</div></div><button class="del-btn" onclick="deleteMemo('${m.id}')">삭제</button>`;
         list.appendChild(row);
       });
+    }
+
+    function compressImageFile(file, maxSize = 900, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addPhoto() {
+      const fileInput = document.getElementById('photoFileInput');
+      const captionInput = document.getElementById('photoCaptionInput');
+      const frameStyle = document.getElementById('photoFrameSelect').value;
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) { alert('사진을 먼저 선택해 주세요.'); return; }
+
+      const caption = captionInput.value.trim();
+      const dataUrl = await compressImageFile(file);
+      fileInput.value = ''; captionInput.value = '';
+
+      const tempId = 'temp-' + Date.now();
+      const item = { id: tempId, caption, frame_style: frameStyle, image_data: dataUrl, created_at: new Date().toISOString() };
+      state.photos.unshift(item);
+      saveLocalFallback(); renderPhotos();
+
+      if (!sb) return;
+      const { data, error } = await sb.from('et_photos')
+        .insert({ couple_room: COUPLE_ROOM, caption, frame_style: frameStyle, image_data: dataUrl })
+        .select('id,caption,frame_style,image_data,created_at').single();
+      if (error) {
+        state.photos = state.photos.filter(p => p.id !== tempId);
+        saveLocalFallback(); renderPhotos();
+        alert('사진 저장 실패 (SQL 테이블 생성 여부 확인): ' + error.message);
+      } else if (data) {
+        const idx = state.photos.findIndex(p => p.id === tempId);
+        if (idx !== -1) state.photos[idx] = data;
+        saveLocalFallback(); renderPhotos();
+      }
+    }
+
+    async function deletePhoto(id) {
+      const backup = [...state.photos]; state.photos = state.photos.filter(p => p.id !== id);
+      saveLocalFallback(); renderPhotos();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_photos').delete().eq('id', id);
+      if (error) { state.photos = backup; saveLocalFallback(); renderPhotos(); alert('사진 삭제 실패: ' + error.message); }
+    }
+
+    function openLightbox(id) {
+      const photo = state.photos.find(p => String(p.id) === String(id));
+      if (!photo) return;
+      document.getElementById('lightboxImg').src = photo.image_data;
+      document.getElementById('lightboxCaption').textContent = photo.caption || '';
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+    function closeLightbox(e) {
+      if (e && e.target.id !== 'lightboxModal') return;
+      document.getElementById('lightboxModal').classList.add('hidden');
+    }
+
+    function renderPhotos() {
+      const list = document.getElementById('photoList');
+      if (!state.photos.length) {
+        list.innerHTML = '<div class="card" style="text-align:center; color:#888; font-size:13px;">첫 번째 커플 사진을 액자에 담아보세요 ♥</div>';
+        return;
+      }
+      list.innerHTML = state.photos.map(p => {
+        const frameClass = p.frame_style === 'gold' ? 'frame-gold' : p.frame_style === 'wood' ? 'frame-wood' : 'frame-polaroid';
+        const timeStr = new Date(p.created_at).toLocaleDateString('ko-KR');
+        const innerStart = p.frame_style === 'polaroid' ? '' : '<div class="frame-inner">';
+        const innerEnd = p.frame_style === 'polaroid' ? '' : '</div>';
+        return `
+          <div class="frame-card ${frameClass}">
+            ${innerStart}
+              <img class="frame-img" src="${p.image_data}" alt="커플 사진" onclick="openLightbox('${p.id}')" />
+              <div class="frame-caption">${escapeHtml(p.caption || '우리의 순간 ♥')}</div>
+              <div class="frame-footer">
+                <span>${escapeHtml(timeStr)}</span>
+                <button class="del-btn" onclick="deletePhoto('${p.id}')">삭제</button>
+              </div>
+            ${innerEnd}
+          </div>`;
+      }).join('');
     }
 
     function changeMonth(delta) {
@@ -566,12 +701,14 @@
     }
 
     function switchTab(tab) {
-      ['cal','anniv','memo'].forEach(t => {
-        document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
-        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      ['cal','anniv','memo','photo'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('view' + cap).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab' + cap).classList.toggle('active', t === tab);
       });
       if (tab === 'anniv') renderAnniv();
       if (tab === 'memo') renderMemos();
+      if (tab === 'photo') renderPhotos();
     }
 
     if (sessionStorage.getItem('et_unlocked') === '1') unlockApp();
