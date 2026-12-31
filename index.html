@@ -77,20 +77,13 @@
     .dday { font-weight: 700; color: #ff5c8a; }
     .hidden { display: none; }
 
-    /* 실제 갤러리 액자 스타일 */
     .gallery-wall {
       background: radial-gradient(circle at top, #f7f4ef 0%, #eae4dc 100%);
-      border-radius: 18px;
-      padding: 18px 14px;
-      box-shadow: inset 0 2px 10px rgba(0,0,0,0.06);
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
+      border-radius: 18px; padding: 18px 14px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.06);
+      display: flex; flex-direction: column; gap: 22px;
     }
     .frame-outer {
-      border-radius: 6px;
-      padding: 13px;
-      position: relative;
+      border-radius: 6px; padding: 13px; position: relative;
       box-shadow: 0 18px 28px -10px rgba(24, 18, 14, 0.35), 0 4px 10px rgba(0, 0, 0, 0.16);
     }
     .frame-polaroid {
@@ -139,7 +132,7 @@
 <body>
   <div id="lockScreen">
     <div class="lock-title">은지니랑 태워니랑 ♥</div>
-    <div class="lock-sub">4자리 비밀번호를 입력하세요<br/>같은 비밀번호를 쓰는 커플끼리만 데이터가 공유됩니다</div>
+    <div class="lock-sub">4자리 비밀번호를 입력해 주세요</div>
     <div class="pin-dots" id="pinDots">
       <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
     </div>
@@ -164,7 +157,7 @@
     <div class="header">
       <h1>은지니랑 태워니랑 ♥</h1>
       <span id="syncPill" class="sync-pill sync-local">로컬 모드</span>
-      <button type="button" class="lock-mini-btn" onclick="lockApp()">잠금/방전환</button>
+      <button type="button" class="lock-mini-btn" onclick="lockApp()">잠금</button>
     </div>
 
     <div class="tabs">
@@ -283,8 +276,10 @@
       violet:   { name: '소프트 바이올렛', main: '#a78bfa', bg: '#ede9fe', text: '#5b21b6' }
     };
 
+    const APP_PIN = '0706';
     const SUPABASE_URL = 'https://otjhztgnyaajyicugtrk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_whshDKXQvGB0OD5fZ3ur3Q_MUxuNn67';
+    const COUPLE_ROOM = 'eunjin-taewon';
     const START_DATE = '2025-07-06';
     const BASE_DATE = '2026-12-25';
     const ROTATION = ['B', 'C', 'A'];
@@ -292,8 +287,6 @@
     const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     let pinInput = '';
-    let activePin = '';
-    let activeRoom = '';
     let realtimeChannel = null;
     let isUnlocking = false;
     let selectedNewColor = 'rose';
@@ -308,10 +301,6 @@
       memos: [],
       photos: []
     };
-
-    function getRoomIdFromPin(pin) {
-      return `room_${pin}`;
-    }
 
     function toKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
     function parseDate(str) { const [y, m, d] = str.split('-').map(Number); return new Date(y, m - 1, d); }
@@ -332,29 +321,25 @@
     }
 
     function saveLocalFallback() {
-      if (!activeRoom) return;
-      localStorage.setItem(`et_events_${activeRoom}`, JSON.stringify(state.eventsByDate));
-      localStorage.setItem(`et_memos_${activeRoom}`, JSON.stringify(state.memos));
-      try { localStorage.setItem(`et_photos_${activeRoom}`, JSON.stringify(state.photos)); } catch (_) {}
+      localStorage.setItem('et_events_v2', JSON.stringify(state.eventsByDate));
+      localStorage.setItem('et_memos_v2', JSON.stringify(state.memos));
+      try { localStorage.setItem('et_photos_v1', JSON.stringify(state.photos)); } catch (_) {}
     }
     function loadLocalFallback() {
-      if (!activeRoom) return;
-      state.eventsByDate = JSON.parse(localStorage.getItem(`et_events_${activeRoom}`) || '{}');
-      state.memos = JSON.parse(localStorage.getItem(`et_memos_${activeRoom}`) || '[]');
-      state.photos = JSON.parse(localStorage.getItem(`et_photos_${activeRoom}`) || '[]');
+      state.eventsByDate = JSON.parse(localStorage.getItem('et_events_v2') || '{}');
+      state.memos = JSON.parse(localStorage.getItem('et_memos_v2') || '[]');
+      state.photos = JSON.parse(localStorage.getItem('et_photos_v1') || '[]');
     }
 
     function updatePinDots() {
       document.querySelectorAll('#pinDots .pin-dot').forEach((dot, idx) => dot.classList.toggle('filled', idx < pinInput.length));
     }
 
-    async function unlockWithPin(pin) {
+    async function unlockApp() {
       if (isUnlocking) return;
       isUnlocking = true;
       try {
-        activePin = pin;
-        activeRoom = getRoomIdFromPin(pin);
-        sessionStorage.setItem('et_pin', pin);
+        sessionStorage.setItem('et_unlocked', '1');
         pinInput = '';
         updatePinDots();
         document.getElementById('pinError').textContent = '';
@@ -362,9 +347,6 @@
         document.getElementById('lockScreen').classList.add('hidden');
         document.getElementById('appRoot').classList.remove('hidden');
 
-        state.eventsByDate = {};
-        state.memos = [];
-        state.photos = [];
         loadLocalFallback();
         renderColorPicker();
         renderCalendar();
@@ -380,9 +362,7 @@
     }
 
     function lockApp() {
-      sessionStorage.removeItem('et_pin');
-      activePin = '';
-      activeRoom = '';
+      sessionStorage.removeItem('et_unlocked');
       pinInput = '';
       updatePinDots();
       document.getElementById('pinError').textContent = '';
@@ -400,8 +380,14 @@
       pinInput += num;
       updatePinDots();
       if (pinInput.length === 4) {
-        const entered = pinInput;
-        setTimeout(() => { unlockWithPin(entered); }, 80);
+        if (pinInput === APP_PIN) {
+          setTimeout(() => { unlockApp(); }, 80);
+        } else {
+          const dotsEl = document.getElementById('pinDots');
+          document.getElementById('pinError').textContent = '비밀번호가 일치하지 않아요';
+          dotsEl.classList.remove('shake'); void dotsEl.offsetWidth; dotsEl.classList.add('shake');
+          setTimeout(() => { pinInput = ''; updatePinDots(); }, 300);
+        }
       }
     }
     function backspacePin() { if (!isUnlocking) { pinInput = pinInput.slice(0, -1); updatePinDots(); } }
@@ -437,8 +423,8 @@
       if (!target) return;
       const prev = target.color; target.color = colorKey;
       saveLocalFallback(); renderCalendar(); renderDetail();
-      if (!sb || !activeRoom || String(id).startsWith('temp-')) return;
-      const { error } = await sb.from('et_events').update({ color: colorKey }).eq('id', id).eq('couple_room', activeRoom);
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_events').update({ color: colorKey }).eq('id', id).eq('couple_room', COUPLE_ROOM);
       if (error) { target.color = prev; saveLocalFallback(); renderCalendar(); renderDetail(); alert('색상 변경 실패: ' + error.message); }
     }
 
@@ -465,17 +451,17 @@
       target.content = newText;
       closeEditModal();
       saveLocalFallback(); renderCalendar(); renderDetail();
-      if (!sb || !activeRoom || String(id).startsWith('temp-')) return;
-      const { error } = await sb.from('et_events').update({ content: newText }).eq('id', id).eq('couple_room', activeRoom);
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_events').update({ content: newText }).eq('id', id).eq('couple_room', COUPLE_ROOM);
       if (error) { target.content = prev; saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 수정 실패: ' + error.message); }
     }
 
     async function fetchAllData() {
-      if (!sb || !activeRoom) { setSyncPill('local', '로컬 모드'); return; }
+      if (!sb) { setSyncPill('local', '로컬 모드'); return; }
       const [evRes, memoRes, photoRes] = await Promise.all([
-        sb.from('et_events').select('id,event_date,content,color,created_at').eq('couple_room', activeRoom).order('created_at', { ascending: true }),
-        sb.from('et_memos').select('id,content,created_at').eq('couple_room', activeRoom).order('created_at', { ascending: false }),
-        sb.from('et_photos').select('id,caption,frame_style,image_data,created_at').eq('couple_room', activeRoom).order('created_at', { ascending: false })
+        sb.from('et_events').select('id,event_date,content,color,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: true }),
+        sb.from('et_memos').select('id,content,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: false }),
+        sb.from('et_photos').select('id,caption,frame_style,image_data,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: false })
       ]);
       if (evRes.error || memoRes.error) { setSyncPill('err', 'DB 연결 확인 필요'); return; }
       const map = {};
@@ -487,20 +473,18 @@
       state.memos = memoRes.data || [];
       if (!photoRes.error) state.photos = photoRes.data || [];
       saveLocalFallback();
-      setSyncPill('live', `방 ${activePin} · 실시간`);
+      setSyncPill('live', '실시간 동기화');
       renderCalendar(); renderDetail(); renderMemos(); renderPhotos();
     }
 
     function subscribeRealtime() {
-      if (!sb || !activeRoom) return;
+      if (!sb) return;
       if (realtimeChannel) {
         sb.removeChannel(realtimeChannel);
         realtimeChannel = null;
       }
-      const room = activeRoom;
-      realtimeChannel = sb.channel(`et-sync-${room}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_events', filter: `couple_room=eq.${room}` }, payload => {
-          if (activeRoom !== room) return;
+      realtimeChannel = sb.channel('et-couple-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_events', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
           const { eventType, new: n, old: o } = payload;
           if (eventType === 'INSERT' && n) {
             if (!state.eventsByDate[n.event_date]) state.eventsByDate[n.event_date] = [];
@@ -516,23 +500,21 @@
           } else { fetchAllData(); return; }
           saveLocalFallback(); renderCalendar(); renderDetail();
         })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_memos', filter: `couple_room=eq.${room}` }, payload => {
-          if (activeRoom !== room) return;
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_memos', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
           const { eventType, new: n, old: o } = payload;
           if (eventType === 'INSERT' && n && !state.memos.some(m => m.id === n.id)) state.memos.unshift(n);
           else if (eventType === 'DELETE' && o) state.memos = state.memos.filter(m => m.id !== o.id);
           else { fetchAllData(); return; }
           saveLocalFallback(); renderMemos();
         })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_photos', filter: `couple_room=eq.${room}` }, payload => {
-          if (activeRoom !== room) return;
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_photos', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
           const { eventType, new: n, old: o } = payload;
           if (eventType === 'INSERT' && n && !state.photos.some(p => p.id === n.id)) state.photos.unshift(n);
           else if (eventType === 'DELETE' && o) state.photos = state.photos.filter(p => p.id !== o.id);
           else { fetchAllData(); return; }
           saveLocalFallback(); renderPhotos();
         })
-        .subscribe(status => { if (status === 'SUBSCRIBED') setSyncPill('live', `방 ${activePin} · 실시간`); });
+        .subscribe(status => { if (status === 'SUBSCRIBED') setSyncPill('live', '실시간 동기화'); });
     }
 
     function renderCalendar() {
@@ -585,8 +567,8 @@
       if (!state.eventsByDate[dateKey]) state.eventsByDate[dateKey] = [];
       state.eventsByDate[dateKey].push({ id: tempId, content: val, color: colorKey });
       saveLocalFallback(); renderCalendar(); renderDetail();
-      if (!sb || !activeRoom) return;
-      const { data, error } = await sb.from('et_events').insert({ couple_room: activeRoom, event_date: dateKey, content: val, color: colorKey }).select('id,event_date,content,color').single();
+      if (!sb) return;
+      const { data, error } = await sb.from('et_events').insert({ couple_room: COUPLE_ROOM, event_date: dateKey, content: val, color: colorKey }).select('id,event_date,content,color').single();
       if (error) {
         state.eventsByDate[dateKey] = (state.eventsByDate[dateKey] || []).filter(e => e.id !== tempId);
         if (!state.eventsByDate[dateKey].length) delete state.eventsByDate[dateKey];
@@ -603,8 +585,8 @@
       state.eventsByDate[dateKey] = backup.filter(e => e.id !== id);
       if (!state.eventsByDate[dateKey].length) delete state.eventsByDate[dateKey];
       saveLocalFallback(); renderCalendar(); renderDetail();
-      if (!sb || !activeRoom || String(id).startsWith('temp-')) return;
-      const { error } = await sb.from('et_events').delete().eq('id', id).eq('couple_room', activeRoom);
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_events').delete().eq('id', id).eq('couple_room', COUPLE_ROOM);
       if (error) { state.eventsByDate[dateKey] = backup; saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 삭제 실패: ' + error.message); }
     }
 
@@ -632,8 +614,8 @@
       const tempId = 'temp-' + Date.now();
       state.memos.unshift({ id: tempId, content: text, created_at: new Date().toISOString() });
       saveLocalFallback(); renderMemos();
-      if (!sb || !activeRoom) return;
-      const { data, error } = await sb.from('et_memos').insert({ couple_room: activeRoom, content: text }).select('id,content,created_at').single();
+      if (!sb) return;
+      const { data, error } = await sb.from('et_memos').insert({ couple_room: COUPLE_ROOM, content: text }).select('id,content,created_at').single();
       if (error) { state.memos = state.memos.filter(m => m.id !== tempId); saveLocalFallback(); renderMemos(); alert('메모 저장 실패: ' + error.message); }
       else if (data) { const idx = state.memos.findIndex(m => m.id === tempId); if (idx !== -1) state.memos[idx] = data; saveLocalFallback(); renderMemos(); }
     }
@@ -641,8 +623,8 @@
     async function deleteMemo(id) {
       const backup = [...state.memos]; state.memos = state.memos.filter(m => m.id !== id);
       saveLocalFallback(); renderMemos();
-      if (!sb || !activeRoom || String(id).startsWith('temp-')) return;
-      const { error } = await sb.from('et_memos').delete().eq('id', id).eq('couple_room', activeRoom);
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_memos').delete().eq('id', id).eq('couple_room', COUPLE_ROOM);
       if (error) { state.memos = backup; saveLocalFallback(); renderMemos(); alert('메모 삭제 실패: ' + error.message); }
     }
 
@@ -701,9 +683,9 @@
         state.photos.unshift(item);
         saveLocalFallback(); renderPhotos();
 
-        if (sb && activeRoom) {
+        if (sb) {
           const { data, error } = await sb.from('et_photos')
-            .insert({ couple_room: activeRoom, caption, frame_style: frameStyle, image_data: dataUrl })
+            .insert({ couple_room: COUPLE_ROOM, caption, frame_style: frameStyle, image_data: dataUrl })
             .select('id,caption,frame_style,image_data,created_at').single();
           if (error) {
             state.photos = state.photos.filter(p => p.id !== tempId);
@@ -725,8 +707,8 @@
     async function deletePhoto(id) {
       const backup = [...state.photos]; state.photos = state.photos.filter(p => p.id !== id);
       saveLocalFallback(); renderPhotos();
-      if (!sb || !activeRoom || String(id).startsWith('temp-')) return;
-      const { error } = await sb.from('et_photos').delete().eq('id', id).eq('couple_room', activeRoom);
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_photos').delete().eq('id', id).eq('couple_room', COUPLE_ROOM);
       if (error) { state.photos = backup; saveLocalFallback(); renderPhotos(); alert('사진 삭제 실패: ' + error.message); }
     }
 
@@ -788,9 +770,8 @@
       if (tab === 'photo') renderPhotos();
     }
 
-    const savedPin = sessionStorage.getItem('et_pin');
-    if (savedPin && /^\d{4}$/.test(savedPin)) {
-      unlockWithPin(savedPin);
+    if (sessionStorage.getItem('et_unlocked') === '1') {
+      unlockApp();
     }
   </script>
 </body>
