@@ -495,11 +495,39 @@
       photos: []
     };
 
-    function toKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; } function parseDate(str) { const [y, m, d] = str.split('-').map(Number); return new Date(y, m - 1, d); } function diffDays(a, b) { return Math.floor((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000); }  function getKoreanHoliday(dateKey) { if (KR_LUNAR_AND_SUB_HOLIDAYS[dateKey]) return KR_LUNAR_AND_SUB_HOLIDAYS[dateKey]; return KR_FIXED_HOLIDAYS[dateKey.slice(5)] \vert{}\vert{} null; }  function buildAnnivMap() { const start = parseDate(START_DATE); const map = {}; const add = (key, label) => { if (!map[key]) map[key] = []; map[key].push(label); }; add(START_DATE, '만난 날'); [100,200,300,400,500,600,700,800,900,1000,1500,2000].forEach(n => { const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (n - 1)); add(toKey(d), `${n}일`);
+    function toKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function parseDate(str) { const [y, m, d] = str.split('-').map(Number); return new Date(y, m - 1, d); }
+    function diffDays(a, b) { return Math.floor((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000); }
+
+    function getKoreanHoliday(dateKey) {
+      if (KR_LUNAR_AND_SUB_HOLIDAYS[dateKey]) return KR_LUNAR_AND_SUB_HOLIDAYS[dateKey];
+      return KR_FIXED_HOLIDAYS[dateKey.slice(5)] || null;
+    }
+
+    function buildAnnivMap() {
+      const start = parseDate(START_DATE);
+      const map = {};
+      const add = (key, label) => { if (!map[key]) map[key] = []; map[key].push(label); };
+      add(START_DATE, '만난 날');
+      [100,200,300,400,500,600,700,800,900,1000,1500,2000].forEach(n => {
+        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (n - 1));
+        add(toKey(d), `${n}일`);
       });
       for (let y = 1; y <= 10; y++) {
         const d = new Date(start.getFullYear() + y, start.getMonth(), start.getDate());
-        add(toKey(d), `${y}주년`); } return map; } const ANNIV_MAP = buildAnnivMap();  function getRotationShift(dateObj) { const diff = diffDays(dateObj, parseDate(BASE_DATE)); const cycleIndex = Math.floor(diff / 8); const dayInCycle = ((diff \% 8) + 8) \% 8; const team = ROTATION[((cycleIndex \% 3) + 3) \% 3]; const isOff = dayInCycle >= 6; return { team, dayInCycle, isOff, label: isOff ? `${team}휴` : `${team}근`, desc: `${team}조 ${dayInCycle + 1}일차 (${isOff ? '휴무 2일 중' : '근무 6일 중'})` };
+        add(toKey(d), `${y}주년`);
+      }
+      return map;
+    }
+    const ANNIV_MAP = buildAnnivMap();
+
+    function getRotationShift(dateObj) {
+      const diff = diffDays(dateObj, parseDate(BASE_DATE));
+      const cycleIndex = Math.floor(diff / 8);
+      const dayInCycle = ((diff % 8) + 8) % 8;
+      const team = ROTATION[((cycleIndex % 3) + 3) % 3];
+      const isOff = dayInCycle >= 6;
+      return { team, dayInCycle, isOff, label: isOff ? `${team}휴` : `${team}근`, desc: `${team}조 ${dayInCycle + 1}일차 (${isOff ? '휴무 2일 중' : '근무 6일 중'})` };
     }
     function escapeHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
     function setSyncPill(mode, text) {
@@ -572,4 +600,1047 @@
     }
 
     function formatRainSnow(d) {
-      const prob = d.precipProb != null ? `${Math.round(d.precipProb)}\%` : '-'; const ranges = getPrecipRanges(d);  let headline = ''; if (d.snowfall > 0 && d.precipSum > 0) { headline = `🌨️ 눈·비 소식 (강수확률 ${prob}
+      const prob = d.precipProb != null ? `${Math.round(d.precipProb)}%` : '-';
+      const ranges = getPrecipRanges(d);
+
+      let headline = '';
+      if (d.snowfall > 0 && d.precipSum > 0) {
+        headline = `🌨️ 눈·비 소식 (강수확률 ${prob} · 총 비 ${d.precipSum.toFixed(1)}mm / 눈 ${d.snowfall.toFixed(1)}cm)`;
+      } else if (d.snowfall > 0) {
+        headline = `❄️ 눈 소식 (강수확률 ${prob} · 총 예상 ${d.snowfall.toFixed(1)}cm)`;
+      } else if (d.precipSum > 0) {
+        headline = `🌧️ 비 소식 (강수확률 ${prob} · 총 예상 ${d.precipSum.toFixed(1)}mm)`;
+      } else if (d.precipProb >= 40) {
+        headline = `🌦️ 비/눈 가능성 있음 (강수확률 ${prob})`;
+      } else {
+        headline = `☀️ 눈·비 소식 없음 (강수확률 ${prob})`;
+      }
+
+      if (!ranges.length) {
+        return `<div class="rain-detail">${headline}</div>`;
+      }
+
+      const rangeText = ranges.map(r => {
+        const sH = String(r.start).padStart(2, '0');
+        const eH = String(r.end).padStart(2, '0');
+        const parts = [];
+        if (r.snow > 0) parts.push(`눈 ${r.snow.toFixed(1)}cm`);
+        if (r.precip > 0) parts.push(`비 ${r.precip.toFixed(1)}mm`);
+        return `${sH}시~${eH}시 (${parts.join(' · ')})`;
+      }).join('<br>');
+
+      return `
+        <div class="rain-detail">${headline}</div>
+        <div class="rain-times">⏰ 예상 시간대<br>${rangeText}</div>`;
+    }
+
+    async function fetchWeatherBundle(lat, lon) {
+      const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=Asia%2FSeoul&past_days=3&forecast_days=16&current=temperature_2m,apparent_temperature,weather_code&hourly=apparent_temperature,weather_code,precipitation,snowfall&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,snowfall_sum,precipitation_probability_max`;
+      const aUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&timezone=Asia%2FSeoul&past_days=3&forecast_days=7&hourly=pm10,pm2_5`;
+
+      const [wRes, aRes] = await Promise.all([fetch(wUrl), fetch(aUrl).catch(() => null)]);
+      if (!wRes.ok) throw new Error('날씨 조회 실패');
+      const wData = await wRes.json();
+      const aData = (aRes && aRes.ok) ? await aRes.json() : null;
+
+      const byDate = {};
+      const d = wData.daily || {};
+      (d.time || []).forEach((dateKey, i) => {
+        byDate[dateKey] = {
+          code: d.weather_code?.[i] ?? 0,
+          tMax: d.temperature_2m_max?.[i],
+          tMin: d.temperature_2m_min?.[i],
+          appMax: d.apparent_temperature_max?.[i],
+          appMin: d.apparent_temperature_min?.[i],
+          precipSum: d.precipitation_sum?.[i] ?? 0,
+          snowfall: d.snowfall_sum?.[i] ?? 0,
+          precipProb: d.precipitation_probability_max?.[i] ?? 0,
+          hourlyApp: {},
+          hourlyCode: {},
+          hourlyPrecip: {},
+          hourlySnow: {},
+          pm10List: [],
+          pm25List: []
+        };
+      });
+
+      const h = wData.hourly || {};
+      (h.time || []).forEach((ts, i) => {
+        const [dateKey, hm] = ts.split('T');
+        if (!byDate[dateKey]) return;
+        byDate[dateKey].hourlyApp[hm] = h.apparent_temperature?.[i];
+        byDate[dateKey].hourlyCode[hm] = h.weather_code?.[i];
+        byDate[dateKey].hourlyPrecip[hm] = h.precipitation?.[i] ?? 0;
+        byDate[dateKey].hourlySnow[hm] = h.snowfall?.[i] ?? 0;
+      });
+
+      if (aData?.hourly?.time) {
+        aData.hourly.time.forEach((ts, i) => {
+          const [dateKey] = ts.split('T');
+          if (!byDate[dateKey]) return;
+          const p10 = aData.hourly.pm10?.[i];
+          const p25 = aData.hourly.pm2_5?.[i];
+          if (p10 != null) byDate[dateKey].pm10List.push(p10);
+          if (p25 != null) byDate[dateKey].pm25List.push(p25);
+        });
+      }
+
+      Object.values(byDate).forEach(item => {
+        item.pm10 = item.pm10List.length ? Math.round(item.pm10List.reduce((a, b) => a + b, 0) / item.pm10List.length) : null;
+        item.pm25 = item.pm25List.length ? Math.round(item.pm25List.reduce((a, b) => a + b, 0) / item.pm25List.length) : null;
+      });
+
+      return { current: wData.current || null, byDate };
+    }
+
+    function getCurrentCoords() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          resolve({ lat: 37.2720, lon: 127.4350, label: '이천시 (기본)' });
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: '현재 내 위치' }),
+          () => resolve({ lat: 37.2720, lon: 127.4350, label: '이천시 (위치권한 필요)' }),
+          { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 }
+        );
+      });
+    }
+
+    /* ================= 근무조별 시간대 날씨 알림 예약 ================= */
+    async function scheduleShiftWeatherNotifications() {
+      const LocalNotifications = window.Capacitor?.Plugins?.LocalNotifications;
+      if (!LocalNotifications) return;
+
+      try {
+        let perm = await LocalNotifications.checkPermissions();
+        if (perm.display !== 'granted') {
+          perm = await LocalNotifications.requestPermissions();
+        }
+        if (perm.display !== 'granted') return;
+
+        const pending = await LocalNotifications.getPending();
+        if (pending?.notifications?.length) {
+          await LocalNotifications.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+        }
+
+        const nowMs = Date.now();
+        const notifications = [];
+        let idCounter = 5000;
+
+        Object.keys(weatherState.byDate).sort().forEach(dateKey => {
+          const wDay = weatherState.byDate[dateKey];
+          const [y, m, d] = dateKey.split('-').map(Number);
+          const shift = getRotationShift(new Date(y, m - 1, d));
+          const targetHourNum = SHIFT_WEATHER_HOUR_NUM[shift.team];
+          const targetHourStr = SHIFT_WEATHER_HOUR[shift.team];
+          const timeLabel = SHIFT_WEATHER_LABEL[shift.team];
+
+          const fireAt = new Date(y, m - 1, d, targetHourNum, 0, 0);
+          if (fireAt.getTime() <= nowMs) return;
+
+          const appTemp = wDay.hourlyApp?.[targetHourStr];
+          const wInfo = weatherCodeInfo(wDay.hourlyCode?.[targetHourStr] ?? wDay.code);
+          const tempText = appTemp != null ? `체감 ${Math.round(appTemp)}°` : '';
+          const minMaxText = `최고 ${Math.round(wDay.tMax)}° / 최저 ${Math.round(wDay.tMin)}°`;
+          const rainText = wDay.snowfall > 0 ? '눈 소식' : (wDay.precipSum > 0 ? '비 소식' : `강수확률 ${Math.round(wDay.precipProb || 0)}%`);
+
+          notifications.push({
+            id: idCounter++,
+            title: `${wInfo.icon} ${shift.team}조 ${timeLabel} 날씨 (${weatherState.locationName})`,
+            body: `${wInfo.text} · ${tempText} (${minMaxText}) · ${rainText}`,
+            schedule: { at: fireAt }
+          });
+        });
+
+        if (notifications.length) {
+          await LocalNotifications.schedule({ notifications });
+        }
+      } catch (_) {}
+    }
+
+    async function loadMyLocationWeather(manual = false) {
+      const locEl = document.getElementById('weatherLocLabel');
+      if (locEl) locEl.textContent = '📍 위치 날씨 불러오는 중...';
+      try {
+        const pos = await getCurrentCoords();
+        const bundle = await fetchWeatherBundle(pos.lat, pos.lon);
+        weatherState.locationName = pos.label;
+        weatherState.current = bundle.current;
+        weatherState.byDate = bundle.byDate;
+        const nowH = new Date().getHours();
+        if (locEl) locEl.textContent = `📍 ${pos.label} · 현재(${nowH}시) 체감온도`;
+        renderCalendar();
+        renderDetail();
+        scheduleShiftWeatherNotifications();
+        if (manual) alert('현재 위치 날씨를 새로고침하고 근무조별 알림을 예약했어요!');
+      } catch (_) {
+        if (locEl) locEl.textContent = '📍 날씨 불러오기 실패';
+      }
+    }
+
+    async function searchRegionWeather() {
+      const input = document.getElementById('regionSearchInput');
+      const resultEl = document.getElementById('regionWeatherResult');
+      const q = input.value.trim();
+      if (!q) { alert('검색할 지역 이름을 입력해 주세요.'); return; }
+
+      resultEl.innerHTML = '<div class="weather-box">🔍 지역 날씨를 검색하는 중...</div>';
+      try {
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ko&format=json`);
+        const geoData = await geoRes.json();
+        const place = (geoData.results || [])[0];
+        if (!place) {
+          resultEl.innerHTML = '<div class="weather-box">검색 결과가 없어요. (예: 서울, 이천, 강릉, 부산)</div>';
+          return;
+        }
+        const bundle = await fetchWeatherBundle(place.latitude, place.longitude);
+        const todayKey = toKey(new Date());
+        const d = bundle.byDate[todayKey];
+        const cur = bundle.current;
+        const curInfo = weatherCodeInfo(cur?.weather_code ?? d?.code ?? 0);
+        const pm10G = getPm10Grade(d?.pm10);
+        const pm25G = getPm25Grade(d?.pm25);
+        const placeLabel = [place.name, place.admin1].filter(Boolean).join(' · ');
+
+        resultEl.innerHTML = `
+          <div class="weather-box">
+            <div class="weather-header">
+              <span>📍 ${escapeHtml(placeLabel)}</span>
+              <span>${curInfo.icon} ${curInfo.text} ${cur ? `${Math.round(cur.temperature_2m)}° (체감 ${Math.round(cur.apparent_temperature)}°)` : ''}</span>
+            </div>
+            ${d ? `
+              <div class="weather-grid">
+                <div class="weather-item">
+                  <div class="weather-item-label">오늘 최고 / 최저</div>
+                  <div class="weather-item-val">${Math.round(d.tMax)}° / ${Math.round(d.tMin)}°</div>
+                </div>
+                <div class="weather-item">
+                  <div class="weather-item-label">체감 최고 / 최저</div>
+                  <div class="weather-item-val">${Math.round(d.appMax)}° / ${Math.round(d.appMin)}°</div>
+                </div>
+                <div class="weather-item">
+                  <div class="weather-item-label">미세먼지 (PM10)</div>
+                  <div class="weather-item-val ${pm10G.cls}">${d.pm10 != null ? `${d.pm10}㎍/㎥ (${pm10G.text})` : '정보없음'}</div>
+                </div>
+                <div class="weather-item">
+                  <div class="weather-item-label">초미세먼지 (PM2.5)</div>
+                  <div class="weather-item-val ${pm25G.cls}">${d.pm25 != null ? `${d.pm25}㎍/㎥ (${pm25G.text})` : '정보없음'}</div>
+                </div>
+              </div>
+              ${formatRainSnow(d)}
+            ` : ''}
+          </div>`;
+      } catch (_) {
+        resultEl.innerHTML = '<div class="weather-box">날씨 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>';
+      }
+    }
+
+    /* ================= 자주 쓰는 앱 바로가기 ================= */
+    async function launchExternalApp(pkg) {
+      const storeUrl = `https://play.google.com/store/apps/details?id=${pkg}`;
+      const AppLauncher = window.Capacitor?.Plugins?.AppLauncher;
+      if (AppLauncher) {
+        try {
+          const { value } = await AppLauncher.canOpenUrl({ url: pkg });
+          if (value) {
+            await AppLauncher.openUrl({ url: pkg });
+            return;
+          }
+        } catch (_) {}
+        try {
+          await AppLauncher.openUrl({ url: storeUrl });
+          return;
+        } catch (_) {}
+      }
+      window.open(storeUrl, '_system');
+    }
+
+    function openHynixMenuApp() { launchExternalApp('com.gune.hynix'); }
+    function openHappyRoadApp() { launchExternalApp('kr.co.wizdome.happyroad'); }
+    function openNaverMapApp() { launchExternalApp('com.nhn.android.nmap'); }
+
+    /* ================= 푸시 알림 (FCM + Supabase) ================= */
+    function isPushEnabled() {
+      return localStorage.getItem('et_push_enabled') !== 'false';
+    }
+
+    async function initPushNotifications() {
+      const PushNotifications = window.Capacitor?.Plugins?.PushNotifications;
+      if (!PushNotifications || !sb || !isPushEnabled()) return;
+
+      try {
+        let perm = await PushNotifications.checkPermissions();
+        if (perm.receive !== 'granted') {
+          perm = await PushNotifications.requestPermissions();
+        }
+        if (perm.receive !== 'granted') return;
+
+        if (!pushListenersReady) {
+          pushListenersReady = true;
+          PushNotifications.addListener('registration', async (tokenObj) => {
+            if (!tokenObj?.value) return;
+            await sb.from('et_push_tokens').upsert({
+              device_id: DEVICE_ID,
+              couple_room: COUPLE_ROOM,
+              token: tokenObj.value,
+              updated_at: new Date().toISOString()
+            });
+          });
+        }
+        await PushNotifications.register();
+      } catch (_) {}
+    }
+
+    async function togglePushSetting(enabled) {
+      localStorage.setItem('et_push_enabled', enabled ? 'true' : 'false');
+      if (enabled) {
+        await initPushNotifications();
+      } else if (sb) {
+        await sb.from('et_push_tokens').delete().eq('device_id', DEVICE_ID);
+      }
+    }
+
+    /* ================= 앱 업데이트 확인 및 수정 시 안내 ================= */
+    function isNewerVersion(latest, current) {
+      const a = latest.replace(/^v/i, '').split('.').map(Number);
+      const b = current.replace(/^v/i, '').split('.').map(Number);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const na = a[i] || 0;
+        const nb = b[i] || 0;
+        if (na > nb) return true;
+        if (na < nb) return false;
+      }
+      return false;
+    }
+
+    function guardUpdateRequired() {
+      if (latestApkUrl) {
+        const verLabel = latestVersion ? `v${latestVersion}` : '최신 버전';
+        const notesPart = latestReleaseNotes ? `\n\n[업데이트 내용]\n${latestReleaseNotes}` : '';
+        if (confirm(`최신 버전(${verLabel})이 있습니다!\n업데이트를 진행해 주세요.${notesPart}\n\n[확인]을 누르면 업데이트 화면으로 이동합니다.`)) {
+          switchTab('settings');
+        }
+        return true;
+      }
+      return false;
+    }
+
+    async function checkAppUpdate(manual = false) {
+      const statusEl = document.getElementById('updateStatusText');
+      const btn = document.getElementById('updateDownloadBtn');
+      const notesBox = document.getElementById('updateNotesBox');
+      const notesTitle = document.getElementById('updateNotesTitle');
+      const notesContent = document.getElementById('updateNotesContent');
+
+      document.getElementById('currentVersionText').textContent = `v${APP_VERSION}`;
+      latestApkUrl = null;
+      latestVersion = null;
+      latestReleaseNotes = '';
+      btn.disabled = true;
+
+      if (!GITHUB_REPO || GITHUB_REPO.includes('YOUR_GITHUB_ID')) {
+        statusEl.textContent = '저장소 설정 필요';
+        statusEl.style.color = '#92400e';
+        btn.textContent = '업데이트 없음';
+        notesBox.classList.add('hidden');
+        return;
+      }
+
+      statusEl.textContent = '확인 중...';
+      statusEl.style.color = '#64748b';
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+        if (!res.ok) throw new Error('Release not found');
+        const data = await res.json();
+        const latestVer = (data.tag_name || '').replace(/^v/i, '');
+        const apkAsset = (data.assets || []).find(a => a.name && a.name.toLowerCase().endsWith('.apk'));
+        const bodyText = (data.body || '').trim();
+
+        if (latestVer && apkAsset && isNewerVersion(latestVer, APP_VERSION)) {
+          latestApkUrl = apkAsset.browser_download_url;
+          latestVersion = latestVer;
+          latestReleaseNotes = bodyText;
+          statusEl.textContent = `새 버전 v${latestVer} 발견!`;
+          statusEl.style.color = '#d6336c';
+          btn.disabled = false;
+          btn.textContent = `최신 버전(v${latestVer}) 다운로드`;
+
+          notesTitle.textContent = `v${latestVer} 업데이트 내용`;
+          notesContent.textContent = bodyText || '새로운 기능 및 안정성 개선이 포함되었어요 ♥';
+          notesBox.classList.remove('hidden');
+        } else {
+          statusEl.textContent = '최신 버전 사용 중';
+          statusEl.style.color = '#166534';
+          btn.disabled = true;
+          btn.textContent = '최신 버전입니다';
+
+          notesTitle.textContent = `v${APP_VERSION} 업데이트 내역`;
+          notesContent.textContent = APP_CHANGELOG || bodyText || '현재 최신 버전을 사용 중이에요 ♥';
+          notesBox.classList.remove('hidden');
+
+          if (manual) alert('현재 최신 버전을 사용 중이에요 ♥');
+        }
+      } catch (_) {
+        statusEl.textContent = '확인 실패';
+        statusEl.style.color = '#991b1b';
+        btn.disabled = true;
+        btn.textContent = '업데이트 없음';
+
+        notesTitle.textContent = `v${APP_VERSION} 업데이트 내역`;
+        notesContent.textContent = APP_CHANGELOG;
+        notesBox.classList.remove('hidden');
+      }
+    }
+
+    function downloadLatestApk() {
+      if (!latestApkUrl) return;
+      window.open(latestApkUrl, '_system');
+    }
+
+    /* ================= 잠금 화면 (하루 1회 로그인 유지) ================= */
+    function updatePinDots() {
+      document.querySelectorAll('#pinDots .pin-dot').forEach((dot, idx) => dot.classList.toggle('filled', idx < pinInput.length));
+    }
+
+    async function unlockApp() {
+      if (isUnlocking) return;
+      isUnlocking = true;
+      try {
+        localStorage.setItem('et_unlocked_date', toKey(new Date()));
+        pinInput = '';
+        updatePinDots();
+        document.getElementById('pinError').textContent = '';
+
+        document.getElementById('lockScreen').classList.add('hidden');
+        document.getElementById('appRoot').classList.remove('hidden');
+
+        document.getElementById('pushToggle').checked = isPushEnabled();
+        loadLocalFallback();
+        renderColorPicker();
+        renderCalendar();
+        renderDetail();
+        renderMemos();
+        renderPhotos();
+        checkAppUpdate(false);
+        initPushNotifications();
+        loadMyLocationWeather(false);
+
+        await fetchAllData();
+        subscribeRealtime();
+      } finally {
+        isUnlocking = false;
+      }
+    }
+
+    function lockApp() {
+      localStorage.removeItem('et_unlocked_date');
+      pinInput = '';
+      updatePinDots();
+      document.getElementById('pinError').textContent = '';
+      if (realtimeChannel && sb) {
+        sb.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      document.getElementById('appRoot').classList.add('hidden');
+      document.getElementById('lockScreen').classList.remove('hidden');
+    }
+
+    function pressPin(num) {
+      if (isUnlocking || pinInput.length >= 4) return;
+      document.getElementById('pinError').textContent = '';
+      pinInput += num;
+      updatePinDots();
+      if (pinInput.length === 4) {
+        if (pinInput === APP_PIN) {
+          setTimeout(() => { unlockApp(); }, 80);
+        } else {
+          const dotsEl = document.getElementById('pinDots');
+          document.getElementById('pinError').textContent = '비밀번호가 일치하지 않아요';
+          dotsEl.classList.remove('shake'); void dotsEl.offsetWidth; dotsEl.classList.add('shake');
+          setTimeout(() => { pinInput = ''; updatePinDots(); }, 300);
+        }
+      }
+    }
+    function backspacePin() { if (!isUnlocking) { pinInput = pinInput.slice(0, -1); updatePinDots(); } }
+    function clearPin() { if (!isUnlocking) { pinInput = ''; document.getElementById('pinError').textContent = ''; updatePinDots(); } }
+
+    /* ================= 일정 색상 및 수정 ================= */
+    function getTheme(key) { return COLOR_THEMES[key] || COLOR_THEMES.rose; }
+    function renderColorPicker() {
+      const row = document.getElementById('newEventColorRow');
+      const theme = getTheme(selectedNewColor);
+      row.innerHTML = Object.entries(COLOR_THEMES).map(([k, t]) =>
+        `<button type="button" class="color-chip ${k === selectedNewColor ? 'active' : ''}" style="background:${t.main}" title="${t.name}" onclick="selectNewColor('${k}')"></button>`
+      ).join('') + `<span class="color-label">${theme.name}</span>`;
+    }
+    function selectNewColor(key) { selectedNewColor = key; renderColorPicker(); }
+
+    function openColorModal(eventId) {
+      if (guardUpdateRequired()) return;
+      editingColorEventId = eventId;
+      document.getElementById('modalThemeList').innerHTML = Object.entries(COLOR_THEMES).map(([k, t]) =>
+        `<button type="button" class="theme-opt" onclick="applyEventColor('${k}')">
+          <span class="theme-dot" style="background:${t.main}"></span><span>${t.name}</span>
+        </button>`
+      ).join('');
+      document.getElementById('colorModal').classList.remove('hidden');
+    }
+    function closeColorModal(e) {
+      if (e && e.target.id !== 'colorModal') return;
+      editingColorEventId = null; document.getElementById('colorModal').classList.add('hidden');
+    }
+    async function applyEventColor(colorKey) {
+      if (guardUpdateRequired()) return;
+      const id = editingColorEventId; const dateKey = state.selectedDate; closeColorModal();
+      if (!id) return;
+      const target = (state.eventsByDate[dateKey] || []).find(e => e.id === id);
+      if (!target) return;
+      const prev = target.color; target.color = colorKey;
+      saveLocalFallback(); renderCalendar(); renderDetail();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_events').update({ color: colorKey, updated_by: DEVICE_ID }).eq('id', id).eq('couple_room', COUPLE_ROOM);
+      if (error) { target.color = prev; saveLocalFallback(); renderCalendar(); renderDetail(); alert('색상 변경 실패: ' + error.message); }
+    }
+
+    function openEditModal(eventId) {
+      if (guardUpdateRequired()) return;
+      const target = (state.eventsByDate[state.selectedDate] || []).find(e => e.id === eventId);
+      if (!target) return;
+      editingTextEventId = eventId;
+      document.getElementById('editEventInput').value = target.content;
+      document.getElementById('editEventModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('editEventInput').focus(), 50);
+    }
+    function closeEditModal(e) {
+      if (e && e.target.id !== 'editEventModal') return;
+      editingTextEventId = null; document.getElementById('editEventModal').classList.add('hidden');
+    }
+    async function saveEditedEvent() {
+      if (guardUpdateRequired()) return;
+      const id = editingTextEventId;
+      const newText = document.getElementById('editEventInput').value.trim();
+      const dateKey = state.selectedDate;
+      if (!id || !newText) return;
+      const target = (state.eventsByDate[dateKey] || []).find(e => e.id === id);
+      if (!target) return;
+      const prev = target.content;
+      target.content = newText;
+      closeEditModal();
+      saveLocalFallback(); renderCalendar(); renderDetail();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_events').update({ content: newText, updated_by: DEVICE_ID }).eq('id', id).eq('couple_room', COUPLE_ROOM);
+      if (error) { target.content = prev; saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 수정 실패: ' + error.message); }
+    }
+
+    /* ================= Supabase 동기화 ================= */
+    async function fetchAllData() {
+      if (!sb) { setSyncPill('local', '로컬 모드'); return; }
+      const [evRes, memoRes, photoRes] = await Promise.all([
+        sb.from('et_events').select('id,event_date,content,color,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: true }),
+        sb.from('et_memos').select('id,content,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: false }),
+        sb.from('et_photos').select('id,caption,frame_style,image_data,created_at').eq('couple_room', COUPLE_ROOM).order('created_at', { ascending: false })
+      ]);
+      if (evRes.error || memoRes.error) { setSyncPill('err', 'DB 연결 확인 필요'); return; }
+      const map = {};
+      (evRes.data || []).forEach(row => {
+        if (!map[row.event_date]) map[row.event_date] = [];
+        map[row.event_date].push({ id: row.id, content: row.content, color: row.color || 'rose' });
+      });
+      state.eventsByDate = map;
+      state.memos = memoRes.data || [];
+      if (!photoRes.error) state.photos = photoRes.data || [];
+      saveLocalFallback();
+      setSyncPill('live', '실시간 동기화');
+      renderCalendar(); renderDetail(); renderMemos(); renderPhotos();
+    }
+
+    function subscribeRealtime() {
+      if (!sb) return;
+      if (realtimeChannel) {
+        sb.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      realtimeChannel = sb.channel('et-couple-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_events', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
+          const { eventType, new: n, old: o } = payload;
+          if (eventType === 'INSERT' && n) {
+            if (!state.eventsByDate[n.event_date]) state.eventsByDate[n.event_date] = [];
+            if (!state.eventsByDate[n.event_date].some(e => e.id === n.id)) state.eventsByDate[n.event_date].push({ id: n.id, content: n.content, color: n.color || 'rose' });
+          } else if (eventType === 'UPDATE' && n) {
+            const item = (state.eventsByDate[n.event_date] || []).find(e => e.id === n.id);
+            if (item) { item.content = n.content; item.color = n.color || 'rose'; }
+          } else if (eventType === 'DELETE' && o) {
+            Object.keys(state.eventsByDate).forEach(k => {
+              state.eventsByDate[k] = state.eventsByDate[k].filter(e => e.id !== o.id);
+              if (!state.eventsByDate[k].length) delete state.eventsByDate[k];
+            });
+          } else { fetchAllData(); return; }
+          saveLocalFallback(); renderCalendar(); renderDetail();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_memos', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
+          const { eventType, new: n, old: o } = payload;
+          if (eventType === 'INSERT' && n && !state.memos.some(m => m.id === n.id)) {
+            state.memos.unshift(n);
+          } else if (eventType === 'UPDATE' && n) {
+            const target = state.memos.find(m => m.id === n.id);
+            if (target) target.content = n.content;
+          } else if (eventType === 'DELETE' && o) {
+            state.memos = state.memos.filter(m => m.id !== o.id);
+          } else { fetchAllData(); return; }
+          saveLocalFallback(); renderMemos();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'et_photos', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
+          const { eventType, new: n, old: o } = payload;
+          if (eventType === 'INSERT' && n && !state.photos.some(p => p.id === n.id)) {
+            state.photos.unshift(n);
+          } else if (eventType === 'UPDATE' && n) {
+            const target = state.photos.find(p => p.id === n.id);
+            if (target) { target.caption = n.caption; target.frame_style = n.frame_style; }
+          } else if (eventType === 'DELETE' && o) {
+            state.photos = state.photos.filter(p => p.id !== o.id);
+          } else { fetchAllData(); return; }
+          saveLocalFallback(); renderPhotos();
+        })
+        .subscribe(status => { if (status === 'SUBSCRIBED') setSyncPill('live', '실시간 동기화'); });
+    }
+
+    /* ================= 달력 & 일정 ================= */
+    function renderCalendar() {
+      const grid = document.getElementById('calendarGrid'); grid.innerHTML = '';
+      document.getElementById('monthTitle').textContent = `${state.viewYear}년 ${state.viewMonth + 1}월`;
+      ['일','월','화','수','목','금','토'].forEach((d, idx) => {
+        const el = document.createElement('div');
+        el.className = 'day-name' + (idx === 0 ? ' sun' : idx === 6 ? ' sat' : '');
+        el.textContent = d;
+        grid.appendChild(el);
+      });
+      const first = new Date(state.viewYear, state.viewMonth, 1);
+      const lastDay = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+      for (let i = 0; i < first.getDay(); i++) grid.appendChild(document.createElement('div'));
+      const todayKey = toKey(new Date());
+      const nowHourStr = String(new Date().getHours()).padStart(2, '0') + ':00';
+
+      for (let d = 1; d <= lastDay; d++) {
+        const dateObj = new Date(state.viewYear, state.viewMonth, d);
+        const key = toKey(dateObj);
+        const dow = dateObj.getDay();
+        const shift = getRotationShift(dateObj);
+        const holiday = getKoreanHoliday(key);
+        const annivs = ANNIV_MAP[key] || [];
+        const dayEvents = state.eventsByDate[key] || [];
+
+        const cell = document.createElement('div');
+        cell.className = 'cell' + (key === todayKey ? ' today' : '') + (key === state.selectedDate ? ' selected' : '');
+        cell.onclick = () => { state.selectedDate = key; renderCalendar(); renderDetail(); };
+
+        const numClass = holiday ? 'holiday' : (dow === 0 ? 'sun' : dow === 6 ? 'sat' : '');
+
+        let weatherHtml = '';
+        const wDay = weatherState.byDate[key];
+        if (key === todayKey && weatherState.current && weatherState.current.apparent_temperature != null) {
+          const wInfo = weatherCodeInfo(weatherState.current.weather_code ?? wDay?.code ?? 0);
+          weatherHtml = `<div class="cal-weather">${wInfo.icon}${Math.round(weatherState.current.apparent_temperature)}°</div>`;
+        } else if (wDay) {
+          const appTemp = wDay.hourlyApp?.[nowHourStr];
+          if (appTemp != null) {
+            const wInfo = weatherCodeInfo(wDay.hourlyCode?.[nowHourStr] ?? wDay.code);
+            weatherHtml = `<div class="cal-weather">${wInfo.icon}${Math.round(appTemp)}°</div>`;
+          }
+        }
+
+        let itemsHtml = '';
+        if (holiday) itemsHtml += `<div class="cal-ev cal-holiday">${escapeHtml(holiday)}</div>`;
+        annivs.forEach(a => { itemsHtml += `<div class="cal-ev cal-anniv">♥ ${escapeHtml(a)}</div>`; });
+
+        const maxEv = (holiday || annivs.length) ? 1 : 2;
+        itemsHtml += dayEvents.slice(0, maxEv).map(ev => {
+          const t = getTheme(ev.color);
+          return `<div class="cal-ev" style="background:${t.bg};color:${t.text};">${escapeHtml(ev.content)}</div>`;
+        }).join('') + (dayEvents.length > maxEv ? `<div class="cal-ev">+${dayEvents.length - maxEv}개 더</div>` : '');
+
+        cell.innerHTML = `<div class="cell-top"><span class="date-num ${numClass}">${d}</span><span class="badge ${shift.isOff ? 'off' : 'work'}">${shift.label}</span></div>${weatherHtml}<div class="cal-events">${itemsHtml}</div>`;
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderDetail() {
+      const key = state.selectedDate;
+      const shift = getRotationShift(parseDate(key));
+      const holiday = getKoreanHoliday(key);
+      const annivs = ANNIV_MAP[key] || [];
+
+      document.getElementById('selectedDateTitle').textContent = key;
+
+      const tagsEl = document.getElementById('specialTags');
+      let tagsHtml = '';
+      if (holiday) tagsHtml += `<span class="special-tag tag-holiday">🇰🇷 ${escapeHtml(holiday)}</span>`;
+      annivs.forEach(a => { tagsHtml += `<span class="special-tag tag-anniv">♥ ${escapeHtml(a)}</span>`; });
+      tagsEl.innerHTML = tagsHtml;
+
+      document.getElementById('shiftInfo').textContent = `근무표: ${shift.desc}`;
+
+      const weatherEl = document.getElementById('weatherDetailBox');
+      const wDay = weatherState.byDate[key];
+      if (wDay) {
+        const targetHour = SHIFT_WEATHER_HOUR[shift.team];
+        const timeLabel = SHIFT_WEATHER_LABEL[shift.team];
+        const appAtShift = wDay.hourlyApp?.[targetHour];
+        const wInfo = weatherCodeInfo(wDay.code);
+        const pm10G = getPm10Grade(wDay.pm10);
+        const pm25G = getPm25Grade(wDay.pm25);
+
+        weatherEl.innerHTML = `
+          <div class="weather-box">
+            <div class="weather-header">
+              <span>${wInfo.icon} ${wInfo.text} (${escapeHtml(weatherState.locationName)})</span>
+              <span>${shift.team}조 ${timeLabel} 체감 ${appAtShift != null ? Math.round(appAtShift) + '°' : '-'}</span>
+            </div>
+            <div class="weather-grid">
+              <div class="weather-item">
+                <div class="weather-item-label">하루 최고 / 최저</div>
+                <div class="weather-item-val">${Math.round(wDay.tMax)}° / ${Math.round(wDay.tMin)}°</div>
+              </div>
+              <div class="weather-item">
+                <div class="weather-item-label">체감 최고 / 최저</div>
+                <div class="weather-item-val">${Math.round(wDay.appMax)}° / ${Math.round(wDay.appMin)}°</div>
+              </div>
+              <div class="weather-item">
+                <div class="weather-item-label">미세먼지 (PM10)</div>
+                <div class="weather-item-val ${pm10G.cls}">${wDay.pm10 != null ? `${wDay.pm10}㎍/㎥ (${pm10G.text})` : '예보 범위 외'}</div>
+              </div>
+              <div class="weather-item">
+                <div class="weather-item-label">초미세먼지 (PM2.5)</div>
+                <div class="weather-item-val ${pm25G.cls}">${wDay.pm25 != null ? `${wDay.pm25}㎍/㎥ (${pm25G.text})` : '예보 범위 외'}</div>
+              </div>
+            </div>
+            ${formatRainSnow(wDay)}
+          </div>`;
+      } else {
+        weatherEl.innerHTML = '<div class="weather-box" style="color:#64748b;">🌤️ 이 날짜는 날씨 예보 범위(앞으로 16일) 밖이에요.</div>';
+      }
+
+      const list = document.getElementById('eventList'); list.innerHTML = '';
+      (state.eventsByDate[key] || []).forEach(ev => {
+        const t = getTheme(ev.color);
+        const row = document.createElement('div'); row.className = 'event-item'; row.style.borderLeftColor = t.main;
+        row.innerHTML = `
+          <span class="memo-text">${escapeHtml(ev.content)}</span>
+          <div class="btn-group">
+            <button type="button" class="edit-btn" onclick="openEditModal('${ev.id}')">수정</button>
+            <button type="button" class="color-btn" onclick="openColorModal('${ev.id}')">색상</button>
+            <button type="button" class="del-btn" onclick="deleteEvent('${ev.id}')">삭제</button>
+          </div>`;
+        list.appendChild(row);
+      });
+    }
+
+    async function addEvent() {
+      if (guardUpdateRequired()) return;
+      const input = document.getElementById('eventInput'); const val = input.value.trim(); if (!val) return;
+      input.value = '';
+      const dateKey = state.selectedDate; const colorKey = selectedNewColor; const tempId = 'temp-' + Date.now();
+      if (!state.eventsByDate[dateKey]) state.eventsByDate[dateKey] = [];
+      state.eventsByDate[dateKey].push({ id: tempId, content: val, color: colorKey });
+      saveLocalFallback(); renderCalendar(); renderDetail();
+      if (!sb) return;
+      const { data, error } = await sb.from('et_events').insert({ couple_room: COUPLE_ROOM, event_date: dateKey, content: val, color: colorKey }).select('id,event_date,content,color').single();
+      if (error) {
+        state.eventsByDate[dateKey] = (state.eventsByDate[dateKey] || []).filter(e => e.id !== tempId);
+        if (!state.eventsByDate[dateKey].length) delete state.eventsByDate[dateKey];
+        saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 저장 실패: ' + error.message);
+      } else if (data) {
+        const arr = state.eventsByDate[dateKey] || []; const idx = arr.findIndex(e => e.id === tempId);
+        if (idx !== -1) arr[idx] = { id: data.id, content: data.content, color: data.color || colorKey };
+        saveLocalFallback(); renderCalendar(); renderDetail();
+      }
+    }
+
+    async function deleteEvent(id) {
+      if (guardUpdateRequired()) return;
+      const dateKey = state.selectedDate; const backup = [...(state.eventsByDate[dateKey] || [])];
+      state.eventsByDate[dateKey] = backup.filter(e => e.id !== id);
+      if (!state.eventsByDate[dateKey].length) delete state.eventsByDate[dateKey];
+      saveLocalFallback(); renderCalendar(); renderDetail();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_events').delete().eq('id', id).eq('couple_room', COUPLE_ROOM);
+      if (error) { state.eventsByDate[dateKey] = backup; saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 삭제 실패: ' + error.message); }
+    }
+
+    /* ================= 기념일 ================= */
+    function renderAnniv() {
+      const start = parseDate(START_DATE); const today = new Date();
+      document.getElementById('togetherDays').textContent = `${diffDays(today, start) + 1}일째`;
+      const milestones = [];
+      [100,200,300,400,500,600,700,800,900,1000,1500,2000].forEach(n => milestones.push({ title: `${n}일`, date: new Date(start.getFullYear(), start.getMonth(), start.getDate() + (n - 1)) }));
+      for (let y = 1; y <= 10; y++) milestones.push({ title: `${y}주년`, date: new Date(start.getFullYear() + y, start.getMonth(), start.getDate()) });
+      milestones.sort((a, b) => a.date - b.date);
+      const list = document.getElementById('annivList'); list.innerHTML = '';
+      milestones.forEach(m => {
+        const rem = diffDays(m.date, today);
+        const dday = rem === 0 ? 'D-DAY' : (rem > 0 ? `D-${rem}` : `D+${Math.abs(rem)}`);
+        const shift = getRotationShift(m.date);
+        const row = document.createElement('div'); row.className = 'anniv-row';
+        row.innerHTML = `<div><strong>${m.title}</strong> <span style="font-size:12px; color:#777;">(${toKey(m.date)} · ${shift.label})</span></div><div class="dday">${dday}</div>`;
+        list.appendChild(row);
+      });
+    }
+
+    /* ================= 메모장 (수정 포함) ================= */
+    async function addMemo() {
+      if (guardUpdateRequired()) return;
+      const input = document.getElementById('memoInput'); const text = input.value.trim(); if (!text) return;
+      input.value = '';
+      const tempId = 'temp-' + Date.now();
+      state.memos.unshift({ id: tempId, content: text, created_at: new Date().toISOString() });
+      saveLocalFallback(); renderMemos();
+      if (!sb) return;
+      const { data, error } = await sb.from('et_memos').insert({ couple_room: COUPLE_ROOM, content: text }).select('id,content,created_at').single();
+      if (error) { state.memos = state.memos.filter(m => m.id !== tempId); saveLocalFallback(); renderMemos(); alert('메모 저장 실패: ' + error.message); }
+      else if (data) { const idx = state.memos.findIndex(m => m.id === tempId); if (idx !== -1) state.memos[idx] = data; saveLocalFallback(); renderMemos(); }
+    }
+
+    function openEditMemoModal(id) {
+      if (guardUpdateRequired()) return;
+      const target = state.memos.find(m => String(m.id) === String(id));
+      if (!target) return;
+      editingMemoId = target.id;
+      document.getElementById('editMemoInput').value = target.content;
+      document.getElementById('editMemoModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('editMemoInput').focus(), 50);
+    }
+    function closeEditMemoModal(e) {
+      if (e && e.target.id !== 'editMemoModal') return;
+      editingMemoId = null;
+      document.getElementById('editMemoModal').classList.add('hidden');
+    }
+    async function saveEditedMemo() {
+      if (guardUpdateRequired()) return;
+      const id = editingMemoId;
+      const newText = document.getElementById('editMemoInput').value.trim();
+      if (!id || !newText) return;
+      const target = state.memos.find(m => String(m.id) === String(id));
+      if (!target) return;
+      const prev = target.content;
+      target.content = newText;
+      closeEditMemoModal();
+      saveLocalFallback(); renderMemos();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_memos').update({ content: newText, updated_by: DEVICE_ID }).eq('id', id).eq('couple_room', COUPLE_ROOM);
+      if (error) { target.content = prev; saveLocalFallback(); renderMemos(); alert('메모 수정 실패: ' + error.message); }
+    }
+
+    async function deleteMemo(id) {
+      if (guardUpdateRequired()) return;
+      const backup = [...state.memos]; state.memos = state.memos.filter(m => m.id !== id);
+      saveLocalFallback(); renderMemos();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_memos').delete().eq('id', id).eq('couple_room', COUPLE_ROOM);
+      if (error) { state.memos = backup; saveLocalFallback(); renderMemos(); alert('메모 삭제 실패: ' + error.message); }
+    }
+
+    function renderMemos() {
+      const list = document.getElementById('memoList');
+      if (!state.memos.length) { list.innerHTML = '<div style="font-size:13px; color:#888; margin-top:8px;">아직 작성된 메모가 없어요.</div>'; return; }
+      list.innerHTML = '';
+      state.memos.forEach(m => {
+        const timeStr = new Date(m.created_at).toLocaleString('ko-KR');
+        const row = document.createElement('div'); row.className = 'memo-item';
+        row.innerHTML = `
+          <div style="flex:1; min-width:0;">
+            <div class="memo-text">${escapeHtml(m.content)}</div>
+            <div class="memo-meta">${escapeHtml(timeStr)}</div>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="edit-btn" onclick="openEditMemoModal('${m.id}')">수정</button>
+            <button type="button" class="del-btn" onclick="deleteMemo('${m.id}')">삭제</button>
+          </div>`;
+        list.appendChild(row);
+      });
+    }
+
+    /* ================= 사진첩 (수정 포함) ================= */
+    function compressImageFile(file, maxSize = 840, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addPhotos() {
+      if (guardUpdateRequired()) return;
+      const fileInput = document.getElementById('photoFileInput');
+      const captionInput = document.getElementById('photoCaptionInput');
+      const statusEl = document.getElementById('uploadStatus');
+      const btn = document.getElementById('uploadPhotoBtn');
+      const frameStyle = document.getElementById('photoFrameSelect').value;
+      const files = Array.from(fileInput.files || []);
+      if (!files.length) { alert('사진을 한 장 이상 선택해 주세요.'); return; }
+
+      const caption = captionInput.value.trim();
+      fileInput.value = ''; captionInput.value = '';
+      btn.disabled = true;
+
+      for (let i = 0; i < files.length; i++) {
+        statusEl.textContent = `${i + 1} / ${files.length}장 액자에 담는 중...`;
+        const dataUrl = await compressImageFile(files[i]);
+        const tempId = 'temp-' + Date.now() + '-' + i;
+        const item = { id: tempId, caption, frame_style: frameStyle, image_data: dataUrl, created_at: new Date().toISOString() };
+        state.photos.unshift(item);
+        saveLocalFallback(); renderPhotos();
+
+        if (sb) {
+          const { data, error } = await sb.from('et_photos')
+            .insert({ couple_room: COUPLE_ROOM, caption, frame_style: frameStyle, image_data: dataUrl })
+            .select('id,caption,frame_style,image_data,created_at').single();
+          if (error) {
+            state.photos = state.photos.filter(p => p.id !== tempId);
+            saveLocalFallback(); renderPhotos();
+            alert(`${i + 1}번째 사진 저장 실패: ` + error.message);
+          } else if (data) {
+            const idx = state.photos.findIndex(p => p.id === tempId);
+            if (idx !== -1) state.photos[idx] = data;
+            saveLocalFallback(); renderPhotos();
+          }
+        }
+      }
+
+      btn.disabled = false;
+      statusEl.textContent = `${files.length}장 업로드 완료 ♥`;
+      setTimeout(() => { statusEl.textContent = ''; }, 2500);
+    }
+
+    function openEditPhotoModal(id) {
+      if (guardUpdateRequired()) return;
+      const target = state.photos.find(p => String(p.id) === String(id));
+      if (!target) return;
+      editingPhotoId = target.id;
+      document.getElementById('editPhotoFrameSelect').value = target.frame_style || 'gold';
+      document.getElementById('editPhotoCaptionInput').value = target.caption || '';
+      document.getElementById('editPhotoModal').classList.remove('hidden');
+    }
+    function closeEditPhotoModal(e) {
+      if (e && e.target.id !== 'editPhotoModal') return;
+      editingPhotoId = null;
+      document.getElementById('editPhotoModal').classList.add('hidden');
+    }
+    async function saveEditedPhoto() {
+      if (guardUpdateRequired()) return;
+      const id = editingPhotoId;
+      if (!id) return;
+      const newCaption = document.getElementById('editPhotoCaptionInput').value.trim();
+      const newFrame = document.getElementById('editPhotoFrameSelect').value;
+      const target = state.photos.find(p => String(p.id) === String(id));
+      if (!target) return;
+      const prevCaption = target.caption;
+      const prevFrame = target.frame_style;
+      target.caption = newCaption;
+      target.frame_style = newFrame;
+      closeEditPhotoModal();
+      saveLocalFallback(); renderPhotos();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_photos')
+        .update({ caption: newCaption, frame_style: newFrame })
+        .eq('id', id).eq('couple_room', COUPLE_ROOM);
+      if (error) {
+        target.caption = prevCaption;
+        target.frame_style = prevFrame;
+        saveLocalFallback(); renderPhotos();
+        alert('사진 수정 실패: ' + error.message);
+      }
+    }
+
+    async function deletePhoto(id) {
+      if (guardUpdateRequired()) return;
+      const backup = [...state.photos]; state.photos = state.photos.filter(p => p.id !== id);
+      saveLocalFallback(); renderPhotos();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_photos').delete().eq('id', id).eq('couple_room', COUPLE_ROOM);
+      if (error) { state.photos = backup; saveLocalFallback(); renderPhotos(); alert('사진 삭제 실패: ' + error.message); }
+    }
+
+    function openLightbox(id) {
+      const photo = state.photos.find(p => String(p.id) === String(id));
+      if (!photo) return;
+      document.getElementById('lightboxImg').src = photo.image_data;
+      document.getElementById('lightboxCaption').textContent = photo.caption || '';
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+    function closeLightbox(e) {
+      if (e && e.target.id !== 'lightboxModal') return;
+      document.getElementById('lightboxModal').classList.add('hidden');
+    }
+
+    function renderPhotos() {
+      const list = document.getElementById('photoList');
+      if (!state.photos.length) {
+        list.innerHTML = '<div class="card" style="text-align:center; color:#888; font-size:13px; margin:0;">첫 번째 커플 사진을 액자에 담아보세요 ♥</div>';
+        return;
+      }
+      list.innerHTML = state.photos.map(p => {
+        const frameClass =
+          p.frame_style === 'gold' ? 'frame-gold' :
+          p.frame_style === 'wood' ? 'frame-wood' :
+          p.frame_style === 'black' ? 'frame-black' : 'frame-polaroid';
+        const timeStr = new Date(p.created_at).toLocaleDateString('ko-KR');
+        return `
+          <div class="frame-outer ${frameClass}">
+            <div class="frame-mat">
+              <div class="photo-glass" onclick="openLightbox('${p.id}')">
+                <img class="frame-img" src="${p.image_data}" alt="커플 사진" />
+              </div>
+              <div class="frame-caption">${escapeHtml(p.caption || '우리의 순간 ♥')}</div>
+              <div class="frame-footer">
+                <span>${escapeHtml(timeStr)}</span>
+                <div class="btn-group">
+                  <button type="button" class="edit-btn" onclick="openEditPhotoModal('${p.id}')">수정</button>
+                  <button type="button" class="del-btn" onclick="deletePhoto('${p.id}')">삭제</button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    /* ================= 탭 & 달력 이동 ================= */
+    function changeMonth(delta) {
+      state.viewMonth += delta;
+      if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
+      if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
+      renderCalendar();
+    }
+
+    function switchTab(tab) {
+      ['cal','anniv','memo','photo','settings'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('view' + cap).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab' + cap).classList.toggle('active', t === tab);
+      });
+      if (tab === 'anniv') renderAnniv();
+      if (tab === 'memo') renderMemos();
+      if (tab === 'photo') renderPhotos();
+      if (tab === 'settings') checkAppUpdate(false);
+    }
+
+    if (localStorage.getItem('et_unlocked_date') === toKey(new Date())) {
+      unlockApp();
+    }
+  </script>
+</body>
+</html>
