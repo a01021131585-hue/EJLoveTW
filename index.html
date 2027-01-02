@@ -290,7 +290,7 @@
         <strong>🌤️ 지역별 날씨 검색</strong>
         <div class="setting-desc" style="margin-top:4px;">원하는 지역 이름을 입력하면 오늘 날씨와 미세먼지를 확인합니다.</div>
         <div class="search-row">
-          <input type="text" id="regionSearchInput" autocomplete="off" placeholder="예: 서울, 강릉, 부산, 이천" onkeydown="if(event.key==='Enter') searchRegionWeather()" />
+          <input type="text" id="regionSearchInput" autocomplete="off" placeholder="예: 이천, 강릉, 서울 강남구, 부산" onkeydown="if(event.key==='Enter') searchRegionWeather()" />
           <button type="button" class="primary" onclick="searchRegionWeather()">검색</button>
         </div>
         <div id="regionWeatherResult"></div>
@@ -330,7 +330,7 @@
           <button type="button" class="del-btn" onclick="checkAppUpdate(true)">다시 확인</button>
         </div>
         <div class="version-box">
-          <span>현재 버전: <strong id="currentVersionText">v1.0.11</strong></span>
+          <span>현재 버전: <strong id="currentVersionText">v1.0.12</strong></span>
           <span id="updateStatusText" style="font-weight:700; color:#64748b;">확인 중...</span>
         </div>
         <div id="updateNotesBox" class="update-notes hidden">
@@ -440,8 +440,8 @@
       '2028-10-02': '추석 연휴', '2028-10-03': '추석', '2028-10-04': '추석 연휴', '2028-10-05': '대체공휴일'
     };
 
-    const APP_VERSION = '1.0.11';
-    const APP_CHANGELOG = '• 지역별 날씨 검색 시 대한민국 주요 도시 우선 검색되도록 개선';
+    const APP_VERSION = '1.0.12';
+    const APP_CHANGELOG = '• 지역별 날씨 검색을 한국어 지명 인식에 강한 지도 검색으로 변경 (경기도 이천시 형식 표시)';
     const GITHUB_REPO = 'a01021131585-hue/EJLoveTW';
 
     const APP_PIN = '0706';
@@ -696,12 +696,12 @@
     function getCurrentCoords() {
       return new Promise((resolve) => {
         if (!navigator.geolocation) {
-          resolve({ lat: 37.2720, lon: 127.4350, label: '이천시 (기본)' });
+          resolve({ lat: 37.2720, lon: 127.4350, label: '경기도 이천시 (기본)' });
           return;
         }
         navigator.geolocation.getCurrentPosition(
           (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: '현재 내 위치' }),
-          () => resolve({ lat: 37.2720, lon: 127.4350, label: '이천시 (위치권한 필요)' }),
+          () => resolve({ lat: 37.2720, lon: 127.4350, label: '경기도 이천시 (위치권한 필요)' }),
           { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 }
         );
       });
@@ -779,6 +779,31 @@
       }
     }
 
+    function formatKoreanPlaceLabel(place) {
+      const a = place.address || {};
+      const parts = [];
+      const pushUnique = (val) => {
+        if (!val) return;
+        if (!parts.includes(val)) parts.push(val);
+      };
+
+      if (a.country_code === 'kr') {
+        pushUnique(a.province || a.state);
+        pushUnique(a.city || a.county);
+        if (!a.city && !a.county) pushUnique(a.town || a.village);
+        if (a.borough) pushUnique(a.borough);
+        else if (a.suburb && parts.length < 2) pushUnique(a.suburb);
+        if (parts.length) return parts.join(' ');
+      }
+
+      if (a.country && a.country_code !== 'kr') {
+        pushUnique(a.country);
+        pushUnique(a.city || a.state || a.town || place.name);
+        if (parts.length) return parts.join(' ');
+      }
+      return place.name || (place.display_name || '').split(',')[0];
+    }
+
     async function searchRegionWeather() {
       const input = document.getElementById('regionSearchInput');
       const resultEl = document.getElementById('regionWeatherResult');
@@ -787,25 +812,28 @@
 
       resultEl.innerHTML = '<div class="weather-box">🔍 지역 날씨를 검색하는 중...</div>';
       try {
-        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=ko&format=json`);
-        const geoData = await geoRes.json();
-        const results = geoData.results || [];
-        const krResults = results.filter(r => r.country_code === 'KR');
-        const candidates = krResults.length ? krResults : results;
-        candidates.sort((a, b) => (b.population || 0) - (a.population || 0));
-        const place = candidates[0];
+        let res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&accept-language=ko&countrycodes=kr&limit=5&q=${encodeURIComponent(q)}`);
+        let list = res.ok ? await res.json() : [];
+
+        if (!list.length) {
+          res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&accept-language=ko&limit=5&q=${encodeURIComponent(q)}`);
+          list = res.ok ? await res.json() : [];
+        }
+
+        const place = list.find(p => p.class === 'boundary' || p.class === 'place') || list[0];
         if (!place) {
-          resultEl.innerHTML = '<div class="weather-box">검색 결과가 없어요. (예: 서울, 이천, 강릉, 부산)</div>';
+          resultEl.innerHTML = '<div class="weather-box">검색 결과가 없어요. (예: 이천, 강릉, 서울 강남구, 부산)</div>';
           return;
         }
-        const bundle = await fetchWeatherBundle(place.latitude, place.longitude);
+
+        const bundle = await fetchWeatherBundle(Number(place.lat), Number(place.lon));
         const todayKey = toKey(new Date());
         const d = bundle.byDate[todayKey];
         const cur = bundle.current;
         const curInfo = weatherCodeInfo(cur?.weather_code ?? d?.code ?? 0);
         const pm10G = getPm10Grade(d?.pm10);
         const pm25G = getPm25Grade(d?.pm25);
-        const placeLabel = [place.name, place.admin1].filter(Boolean).join(' · ');
+        const placeLabel = formatKoreanPlaceLabel(place);
 
         resultEl.innerHTML = `
           <div class="weather-box">
