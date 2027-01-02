@@ -30,15 +30,16 @@ jobs:
           cp index.html www/index.html
 
       - name: Initialize Capacitor & Build APK
-        run:  |
+        run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets @capacitor/push-notifications
           npx cap init "은지니랑 태워니랑" "com.couple.eunjintaewon" --web-dir www
           npx cap add android
+          cp google-services.json android/app/google-services.json
           mkdir -p resources
           cp icon.png resources/icon.png
           npx capacitor-assets generate --android
-          npx cap copy android
+          npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
