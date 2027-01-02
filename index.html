@@ -262,6 +262,17 @@
 
     <div id="viewSettings" class="hidden">
       <div class="card">
+        <strong>오늘의 식단표</strong>
+        <div class="setting-desc" style="margin-top:4px;">복지관·SKY 식당 메뉴를 바로 확인합니다.</div>
+        <button type="button" class="primary" onclick="openHynixMenuApp()">
+          🍽️ 하이닉스 식단표 앱 열기
+        </button>
+        <button type="button" class="primary" onclick="openHappyRoadApp()">
+          🚌 해피로드2 (통근버스) 열기
+        </button>
+      </div>
+
+      <div class="card">
         <strong>푸시 알림 설정</strong>
         <div class="setting-row" style="margin-top:6px;">
           <div>
@@ -281,7 +292,7 @@
           <button type="button" class="del-btn" onclick="checkAppUpdate(true)">다시 확인</button>
         </div>
         <div class="version-box">
-          <span>현재 버전: <strong id="currentVersionText">v1.0.1</strong></span>
+          <span>현재 버전: <strong id="currentVersionText">v1.0.2</strong></span>
           <span id="updateStatusText" style="font-weight:700; color:#64748b;">확인 중...</span>
         </div>
         <div id="updateNotesBox" class="update-notes hidden">
@@ -391,8 +402,8 @@
       '2028-10-02': '추석 연휴', '2028-10-03': '추석', '2028-10-04': '추석 연휴', '2028-10-05': '대체공휴일'
     };
 
-    const APP_VERSION = '1.0.1';
-    const APP_CHANGELOG = '• 구버전 수정 시도 시 업데이트 안내 팝업 추가\n• 업데이트 내용 확인 기능 추가';
+    const APP_VERSION = '1.0.2';
+    const APP_CHANGELOG = '• 설정 탭에 하이닉스 식단표 앱 바로가기 버튼 추가';
     const GITHUB_REPO = 'a01021131585-hue/EJLoveTW';
 
     const APP_PIN = '0706';
@@ -487,6 +498,12 @@
       state.eventsByDate = JSON.parse(localStorage.getItem('et_events_v2') || '{}');
       state.memos = JSON.parse(localStorage.getItem('et_memos_v2') || '[]');
       state.photos = JSON.parse(localStorage.getItem('et_photos_v1') || '[]');
+    }
+
+    /* ================= 하이닉스 식단표 앱 바로가기 ================= */
+    function openHynixMenuApp() {
+      const fallback = encodeURIComponent('https://play.google.com/store/apps/details?id=com.gune.hynix');
+      window.location.href = `intent://#Intent;package=com.gune.hynix;S.browser_fallback_url=${fallback};end`;
     }
 
     /* ================= 푸시 알림 (FCM + Supabase) ================= */
@@ -1163,57 +1180,4 @@
     function renderPhotos() {
       const list = document.getElementById('photoList');
       if (!state.photos.length) {
-        list.innerHTML = '<div class="card" style="text-align:center; color:#888; font-size:13px; margin:0;">첫 번째 커플 사진을 액자에 담아보세요 ♥</div>';
-        return;
-      }
-      list.innerHTML = state.photos.map(p => {
-        const frameClass =
-          p.frame_style === 'gold' ? 'frame-gold' :
-          p.frame_style === 'wood' ? 'frame-wood' :
-          p.frame_style === 'black' ? 'frame-black' : 'frame-polaroid';
-        const timeStr = new Date(p.created_at).toLocaleDateString('ko-KR');
-        return `
-          <div class="frame-outer ${frameClass}">
-            <div class="frame-mat">
-              <div class="photo-glass" onclick="openLightbox('${p.id}')">
-                <img class="frame-img" src="${p.image_data}" alt="커플 사진" />
-              </div>
-              <div class="frame-caption">${escapeHtml(p.caption || '우리의 순간 ♥')}</div>
-              <div class="frame-footer">
-                <span>${escapeHtml(timeStr)}</span>
-                <div class="btn-group">
-                  <button type="button" class="edit-btn" onclick="openEditPhotoModal('${p.id}')">수정</button>
-                  <button type="button" class="del-btn" onclick="deletePhoto('${p.id}')">삭제</button>
-                </div>
-              </div>
-            </div>
-          </div>`;
-      }).join('');
-    }
-
-    /* ================= 탭 & 달력 이동 ================= */
-    function changeMonth(delta) {
-      state.viewMonth += delta;
-      if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
-      if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
-      renderCalendar();
-    }
-
-    function switchTab(tab) {
-      ['cal','anniv','memo','photo','settings'].forEach(t => {
-        const cap = t.charAt(0).toUpperCase() + t.slice(1);
-        document.getElementById('view' + cap).classList.toggle('hidden', t !== tab);
-        document.getElementById('tab' + cap).classList.toggle('active', t === tab);
-      });
-      if (tab === 'anniv') renderAnniv();
-      if (tab === 'memo') renderMemos();
-      if (tab === 'photo') renderPhotos();
-      if (tab === 'settings') checkAppUpdate(false);
-    }
-
-    if (localStorage.getItem('et_unlocked_date') === toKey(new Date())) {
-      unlockApp();
-    }
-  </script>
-</body>
-</html>
+        list.innerHTML = '<div class="card" style="text-align:center; color:#888; font-size:13px;
