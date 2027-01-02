@@ -48,7 +48,7 @@
     .day-name { font-size: 12px; font-weight: 700; color: #666; padding-bottom: 4px; }
     .day-name.sun { color: #e03131; }
     .day-name.sat { color: #1971c2; }
-    .cell { min-height: 86px; border-radius: 8px; padding: 4px 3px; border: 1px solid #f0f0f0; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; gap: 2px; overflow: hidden; }
+    .cell { min-height: 92px; border-radius: 8px; padding: 4px 3px; border: 1px solid #f0f0f0; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; gap: 2px; overflow: hidden; }
     .cell.today { border: 2px solid #ff5c8a; }
     .cell.selected { background: #fff0f4; }
     .cell-top { display: flex; justify-content: space-between; align-items: center; gap: 2px; }
@@ -58,6 +58,7 @@
     .badge { font-size: 9px; border-radius: 4px; padding: 1px 3px; color: #fff; font-weight: 700; white-space: nowrap; }
     .work { background: #475569; }
     .off { background: #10b981; }
+    .cal-weather { font-size: 9px; font-weight: 700; color: #0369a1; background: #e0f2fe; border-radius: 3px; padding: 1px 2px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cal-events { display: flex; flex-direction: column; gap: 2px; text-align: left; }
     .cal-ev { font-size: 9px; line-height: 1.25; border-radius: 3px; padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .cal-holiday { background: #fff5f5; color: #c92a2a; border: 1px solid #ffc9c9; }
@@ -66,6 +67,21 @@
     .special-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
     .tag-holiday { background: #fee2e2; color: #b91c1c; }
     .tag-anniv { background: #ffe4e6; color: #be123c; }
+
+    /* 날씨 박스 */
+    .weather-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 12px; color: #0c4a6e; }
+    .weather-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; }
+    .weather-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .weather-item { background: #fff; border-radius: 8px; padding: 7px 8px; border: 1px solid #e0f2fe; }
+    .weather-item-label { font-size: 10px; color: #64748b; margin-bottom: 2px; }
+    .weather-item-val { font-size: 12px; font-weight: 700; color: #0f172a; }
+    .dust-good { color: #15803d; }
+    .dust-normal { color: #0369a1; }
+    .dust-bad { color: #c2410c; }
+    .dust-verybad { color: #b91c1c; }
+    .search-row { display: flex; gap: 6px; margin-top: 8px; }
+    .search-row input { flex: 1; }
+    .search-row button { width: auto; padding: 0 14px; margin-top: 0; white-space: nowrap; }
 
     .color-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
     .color-chip { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
@@ -199,6 +215,10 @@
           <strong id="monthTitle"></strong>
           <button type="button" onclick="changeMonth(1)">▶</button>
         </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:11px; color:#64748b;">
+          <span id="weatherLocLabel">📍 위치 날씨 불러오는 중...</span>
+          <button type="button" class="del-btn" onclick="loadMyLocationWeather(true)">날씨 새로고침</button>
+        </div>
         <div class="grid" id="calendarGrid"></div>
       </div>
 
@@ -206,6 +226,7 @@
         <strong id="selectedDateTitle">날짜를 선택하세요</strong>
         <div id="specialTags" class="special-tags"></div>
         <div id="shiftInfo" style="font-size:13px; color:#555; margin-top:6px;"></div>
+        <div id="weatherDetailBox"></div>
         <div id="eventList"></div>
         <div style="margin-top:10px;">
           <input type="text" id="eventInput" placeholder="일정 입력 (예: 영화 보기, 병원 예약)" />
@@ -262,13 +283,26 @@
 
     <div id="viewSettings" class="hidden">
       <div class="card">
+        <strong>🌤️ 지역별 날씨 검색</strong>
+        <div class="setting-desc" style="margin-top:4px;">원하는 지역 이름을 입력하면 오늘 날씨와 미세먼지를 확인합니다.</div>
+        <div class="search-row">
+          <input type="text" id="regionSearchInput" placeholder="예: 서울, 강릉, 부산, 이천" onkeydown="if(event.key==='Enter') searchRegionWeather()" />
+          <button type="button" class="primary" onclick="searchRegionWeather()">검색</button>
+        </div>
+        <div id="regionWeatherResult"></div>
+      </div>
+
+      <div class="card">
         <strong>자주 쓰는 앱 바로가기</strong>
-        <div class="setting-desc" style="margin-top:4px;">식단표와 통근버스 앱을 바로 실행합니다.</div>
+        <div class="setting-desc" style="margin-top:4px;">자주 쓰는 앱을 바로 실행합니다.</div>
         <button type="button" class="primary" onclick="openHynixMenuApp()">
-          🍽️ 하이닉스 식단표 앱 열기
+          🍽️ 하이닉스 식단표
         </button>
         <button type="button" class="primary" onclick="openHappyRoadApp()">
-          🚌 해피로드2 (통근버스) 열기
+          🚌 해피로드2 (통근버스)
+        </button>
+        <button type="button" class="primary" onclick="openNaverMapApp()">
+          🗺️ 네이버 지도
         </button>
       </div>
 
@@ -292,7 +326,7 @@
           <button type="button" class="del-btn" onclick="checkAppUpdate(true)">다시 확인</button>
         </div>
         <div class="version-box">
-          <span>현재 버전: <strong id="currentVersionText">v1.0.4</strong></span>
+          <span>현재 버전: <strong id="currentVersionText">v1.0.8</strong></span>
           <span id="updateStatusText" style="font-weight:700; color:#64748b;">확인 중...</span>
         </div>
         <div id="updateNotesBox" class="update-notes hidden">
@@ -402,8 +436,8 @@
       '2028-10-02': '추석 연휴', '2028-10-03': '추석', '2028-10-04': '추석 연휴', '2028-10-05': '대체공휴일'
     };
 
-    const APP_VERSION = '1.0.6';
-    const APP_CHANGELOG = '• 상단 실시간 동기화 표시 및 잠금 버튼 숨김 처리';
+    const APP_VERSION = '1.0.8';
+    const APP_CHANGELOG = '• 달력 근무조별 시간대(A 04시·B 10시·C 20시) 체감온도 표시\n• 날짜별 최고/최저·체감·미세먼지·눈/비 소식 추가\n• 설정 탭 지역별 날씨 검색 기능 추가';
     const GITHUB_REPO = 'a01021131585-hue/EJLoveTW';
 
     const APP_PIN = '0706';
@@ -413,6 +447,8 @@
     const START_DATE = '2025-07-06';
     const BASE_DATE = '2026-12-25';
     const ROTATION = ['B', 'C', 'A'];
+    const SHIFT_WEATHER_HOUR = { A: '04:00', B: '10:00', C: '20:00' };
+    const SHIFT_WEATHER_LABEL = { A: '새벽 4시', B: '오전 10시', C: '저녁 8시' };
 
     const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
@@ -438,6 +474,11 @@
     let latestApkUrl = null;
     let latestVersion = null;
     let latestReleaseNotes = '';
+
+    const weatherState = {
+      locationName: '위치 확인 중',
+      byDate: {}
+    };
 
     const state = {
       viewYear: new Date().getFullYear(),
@@ -500,7 +541,186 @@
       state.photos = JSON.parse(localStorage.getItem('et_photos_v1') || '[]');
     }
 
-    /* ================= 자주 쓰는 앱 바로가기 ================= */
+    /* ================= 날씨 & 미세먼지 (Open-Meteo) ================= */
+    function weatherCodeInfo(code) {
+      if (code === 0) return { icon: '☀️', text: '맑음' };
+      if (code <= 2) return { icon: '⛅', text: '구름 조금' };
+      if (code === 3) return { icon: '☁️', text: '흐림' };
+      if (code === 45 || code === 48) return { icon: '🌫️', text: '안개' };
+      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { icon: '🌧️', text: '비' };
+      if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { icon: '❄️', text: '눈' };
+      if (code >= 95) return { icon: '⛈️', text: '천둥번개' };
+      return { icon: '🌤️', text: '보통' };
+    }
+
+    function getPm10Grade(val) {
+      if (val == null || isNaN(val)) return { text: '정보없음', cls: '' };
+      if (val <= 30) return { text: '좋음', cls: 'dust-good' };
+      if (val <= 80) return { text: '보통', cls: 'dust-normal' };
+      if (val <= 150) return { text: '나쁨', cls: 'dust-bad' };
+      return { text: '매우나쁨', cls: 'dust-verybad' };
+    }
+
+    function getPm25Grade(val) {
+      if (val == null || isNaN(val)) return { text: '정보없음', cls: '' };
+      if (val <= 15) return { text: '좋음', cls: 'dust-good' };
+      if (val <= 35) return { text: '보통', cls: 'dust-normal' };
+      if (val <= 75) return { text: '나쁨', cls: 'dust-bad' };
+      return { text: '매우나쁨', cls: 'dust-verybad' };
+    }
+
+    function formatRainSnow(d) {
+      const prob = d.precipProb != null ? `${Math.round(d.precipProb)}%` : '-';
+      if (d.snowfall > 0 && d.precipSum > 0) return `🌨️ 눈·비 소식 (확률 ${prob}, 눈 ${d.snowfall.toFixed(1)}cm)`;
+      if (d.snowfall > 0) return `❄️ 눈 소식 (확률 ${prob}, 예상 ${d.snowfall.toFixed(1)}cm)`;
+      if (d.precipSum > 0) return `🌧️ 비 소식 (확률 ${prob}, 예상 ${d.precipSum.toFixed(1)}mm)`;
+      if (d.precipProb >= 40) return `🌦️ 비/눈 가능성 있음 (확률 ${prob})`;
+      return `☀️ 눈·비 소식 없음 (강수확률 ${prob})`;
+    }
+
+    async function fetchWeatherBundle(lat, lon) {
+      const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=Asia%2FSeoul&past_days=3&forecast_days=16&current=temperature_2m,apparent_temperature,weather_code&hourly=apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,snowfall_sum,precipitation_probability_max`;
+      const aUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&timezone=Asia%2FSeoul&past_days=3&forecast_days=7&hourly=pm10,pm2_5`;
+
+      const [wRes, aRes] = await Promise.all([fetch(wUrl), fetch(aUrl).catch(() => null)]);
+      if (!wRes.ok) throw new Error('날씨 조회 실패');
+      const wData = await wRes.json();
+      const aData = (aRes && aRes.ok) ? await aRes.json() : null;
+
+      const byDate = {};
+      const d = wData.daily || {};
+      (d.time || []).forEach((dateKey, i) => {
+        byDate[dateKey] = {
+          code: d.weather_code?.[i] ?? 0,
+          tMax: d.temperature_2m_max?.[i],
+          tMin: d.temperature_2m_min?.[i],
+          appMax: d.apparent_temperature_max?.[i],
+          appMin: d.apparent_temperature_min?.[i],
+          precipSum: d.precipitation_sum?.[i] ?? 0,
+          snowfall: d.snowfall_sum?.[i] ?? 0,
+          precipProb: d.precipitation_probability_max?.[i] ?? 0,
+          hourlyApp: {},
+          hourlyCode: {},
+          pm10List: [],
+          pm25List: []
+        };
+      });
+
+      const h = wData.hourly || {};
+      (h.time || []).forEach((ts, i) => {
+        const [dateKey, hm] = ts.split('T');
+        if (!byDate[dateKey]) return;
+        byDate[dateKey].hourlyApp[hm] = h.apparent_temperature?.[i];
+        byDate[dateKey].hourlyCode[hm] = h.weather_code?.[i];
+      });
+
+      if (aData?.hourly?.time) {
+        aData.hourly.time.forEach((ts, i) => {
+          const [dateKey] = ts.split('T');
+          if (!byDate[dateKey]) return;
+          const p10 = aData.hourly.pm10?.[i];
+          const p25 = aData.hourly.pm2_5?.[i];
+          if (p10 != null) byDate[dateKey].pm10List.push(p10);
+          if (p25 != null) byDate[dateKey].pm25List.push(p25);
+        });
+      }
+
+      Object.values(byDate).forEach(item => {
+        item.pm10 = item.pm10List.length ? Math.round(item.pm10List.reduce((a, b) => a + b, 0) / item.pm10List.length) : null;
+        item.pm25 = item.pm25List.length ? Math.round(item.pm25List.reduce((a, b) => a + b, 0) / item.pm25List.length) : null;
+      });
+
+      return { current: wData.current || null, byDate };
+    }
+
+    function getCurrentCoords() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          resolve({ lat: 37.2720, lon: 127.4350, label: '이천시 (기본)' });
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: '현재 내 위치' }),
+          () => resolve({ lat: 37.2720, lon: 127.4350, label: '이천시 (위치권한 필요)' }),
+          { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 }
+        );
+      });
+    }
+
+    async function loadMyLocationWeather(manual = false) {
+      const locEl = document.getElementById('weatherLocLabel');
+      if (locEl) locEl.textContent = '📍 위치 날씨 불러오는 중...';
+      try {
+        const pos = await getCurrentCoords();
+        const bundle = await fetchWeatherBundle(pos.lat, pos.lon);
+        weatherState.locationName = pos.label;
+        weatherState.byDate = bundle.byDate;
+        if (locEl) locEl.textContent = `📍 ${pos.label} 기준 (A 04시 · B 10시 · C 20시 체감)`;
+        renderCalendar();
+        renderDetail();
+        if (manual) alert('현재 위치 날씨를 새로고침했어요!');
+      } catch (_) {
+        if (locEl) locEl.textContent = '📍 날씨 불러오기 실패';
+      }
+    }
+
+    async function searchRegionWeather() {
+      const input = document.getElementById('regionSearchInput');
+      const resultEl = document.getElementById('regionWeatherResult');
+      const q = input.value.trim();
+      if (!q) { alert('검색할 지역 이름을 입력해 주세요.'); return; }
+
+      resultEl.innerHTML = '<div class="weather-box">🔍 지역 날씨를 검색하는 중...</div>';
+      try {
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ko&format=json`);
+        const geoData = await geoRes.json();
+        const place = (geoData.results || [])[0];
+        if (!place) {
+          resultEl.innerHTML = '<div class="weather-box">검색 결과가 없어요. (예: 서울, 이천, 강릉, 부산)</div>';
+          return;
+        }
+        const bundle = await fetchWeatherBundle(place.latitude, place.longitude);
+        const todayKey = toKey(new Date());
+        const d = bundle.byDate[todayKey];
+        const cur = bundle.current;
+        const curInfo = weatherCodeInfo(cur?.weather_code ?? d?.code ?? 0);
+        const pm10G = getPm10Grade(d?.pm10);
+        const pm25G = getPm25Grade(d?.pm25);
+        const placeLabel = [place.name, place.admin1].filter(Boolean).join(' · ');
+
+        resultEl.innerHTML = `
+          <div class="weather-box">
+            <div class="weather-header">
+              <span>📍 ${escapeHtml(placeLabel)}</span>
+              <span>${curInfo.icon} ${curInfo.text} ${cur ? `${Math.round(cur.temperature_2m)}° (체감 ${Math.round(cur.apparent_temperature)}°)` : ''}</span>
+            </div>
+            ${d ? `
+              <div class="weather-grid">
+                <div class="weather-item">
+                  <div class="weather-item-label">오늘 최고 / 최저</div>
+                  <div class="weather-item-val">${Math.round(d.tMax)}° / ${Math.round(d.tMin)}°</div>
+                </div>
+                <div class="weather-item">
+                  <div class="weather-item-label">체감 최고 / 최저</div>
+                  <div class="weather-item-val">${Math.round(d.appMax)}° / ${Math.round(d.appMin)}°</div>
+                </div>
+                <div class="weather-item">
+                  <div class="weather-item-label">미세먼지 (PM10)</div>
+                  <div class="weather-item-val ${pm10G.cls}">${d.pm10 != null ? `${d.pm10}㎍/㎥ (${pm10G.text})` : '정보없음'}</div>
+                </div>
+                <div class="weather-item">
+                  <div class="weather-item-label">초미세먼지 (PM2.5)</div>
+                  <div class="weather-item-val ${pm25G.cls}">${d.pm25 != null ? `${d.pm25}㎍/㎥ (${pm25G.text})` : '정보없음'}</div>
+                </div>
+              </div>
+              <div style="margin-top:6px; font-weight:600;">${formatRainSnow(d)}</div>
+            ` : ''}
+          </div>`;
+      } catch (_) {
+        resultEl.innerHTML = '<div class="weather-box">날씨 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>';
+      }
+    }
+
     /* ================= 자주 쓰는 앱 바로가기 ================= */
     async function launchExternalApp(pkg) {
       const storeUrl = `https://play.google.com/store/apps/details?id=${pkg}`;
@@ -523,6 +743,7 @@
 
     function openHynixMenuApp() { launchExternalApp('com.gune.hynix'); }
     function openHappyRoadApp() { launchExternalApp('kr.co.wizdome.happyroad'); }
+    function openNaverMapApp() { launchExternalApp('com.nhn.android.nmap'); }
 
     /* ================= 푸시 알림 (FCM + Supabase) ================= */
     function isPushEnabled() {
@@ -689,6 +910,7 @@
         renderPhotos();
         checkAppUpdate(false);
         initPushNotifications();
+        loadMyLocationWeather(false);
 
         await fetchAllData();
         subscribeRealtime();
@@ -899,6 +1121,17 @@
 
         const numClass = holiday ? 'holiday' : (dow === 0 ? 'sun' : dow === 6 ? 'sat' : '');
 
+        let weatherHtml = '';
+        const wDay = weatherState.byDate[key];
+        if (wDay) {
+          const targetHour = SHIFT_WEATHER_HOUR[shift.team];
+          const appTemp = wDay.hourlyApp?.[targetHour];
+          if (appTemp != null) {
+            const wInfo = weatherCodeInfo(wDay.hourlyCode?.[targetHour] ?? wDay.code);
+            weatherHtml = `<div class="cal-weather">${wInfo.icon}${Math.round(appTemp)}°</div>`;
+          }
+        }
+
         let itemsHtml = '';
         if (holiday) itemsHtml += `<div class="cal-ev cal-holiday">${escapeHtml(holiday)}</div>`;
         annivs.forEach(a => { itemsHtml += `<div class="cal-ev cal-anniv">♥ ${escapeHtml(a)}</div>`; });
@@ -909,7 +1142,7 @@
           return `<div class="cal-ev" style="background:${t.bg};color:${t.text};">${escapeHtml(ev.content)}</div>`;
         }).join('') + (dayEvents.length > maxEv ? `<div class="cal-ev">+${dayEvents.length - maxEv}개 더</div>` : '');
 
-        cell.innerHTML = `<div class="cell-top"><span class="date-num ${numClass}">${d}</span><span class="badge ${shift.isOff ? 'off' : 'work'}">${shift.label}</span></div><div class="cal-events">${itemsHtml}</div>`;
+        cell.innerHTML = `<div class="cell-top"><span class="date-num ${numClass}">${d}</span><span class="badge ${shift.isOff ? 'off' : 'work'}">${shift.label}</span></div>${weatherHtml}<div class="cal-events">${itemsHtml}</div>`;
         grid.appendChild(cell);
       }
     }
@@ -929,6 +1162,47 @@
       tagsEl.innerHTML = tagsHtml;
 
       document.getElementById('shiftInfo').textContent = `근무표: ${shift.desc}`;
+
+      const weatherEl = document.getElementById('weatherDetailBox');
+      const wDay = weatherState.byDate[key];
+      if (wDay) {
+        const targetHour = SHIFT_WEATHER_HOUR[shift.team];
+        const timeLabel = SHIFT_WEATHER_LABEL[shift.team];
+        const appAtShift = wDay.hourlyApp?.[targetHour];
+        const wInfo = weatherCodeInfo(wDay.code);
+        const pm10G = getPm10Grade(wDay.pm10);
+        const pm25G = getPm25Grade(wDay.pm25);
+
+        weatherEl.innerHTML = `
+          <div class="weather-box">
+            <div class="weather-header">
+              <span>${wInfo.icon} ${wInfo.text} (${escapeHtml(weatherState.locationName)})</span>
+              <span>${shift.team}조 ${timeLabel} 체감 ${appAtShift != null ? Math.round(appAtShift) + '°' : '-'}</span>
+            </div>
+            <div class="weather-grid">
+              <div class="weather-item">
+                <div class="weather-item-label">하루 최고 / 최저</div>
+                <div class="weather-item-val">${Math.round(wDay.tMax)}° / ${Math.round(wDay.tMin)}°</div>
+              </div>
+              <div class="weather-item">
+                <div class="weather-item-label">체감 최고 / 최저</div>
+                <div class="weather-item-val">${Math.round(wDay.appMax)}° / ${Math.round(wDay.appMin)}°</div>
+              </div>
+              <div class="weather-item">
+                <div class="weather-item-label">미세먼지 (PM10)</div>
+                <div class="weather-item-val ${pm10G.cls}">${wDay.pm10 != null ? `${wDay.pm10}㎍/㎥ (${pm10G.text})` : '예보 범위 외'}</div>
+              </div>
+              <div class="weather-item">
+                <div class="weather-item-label">초미세먼지 (PM2.5)</div>
+                <div class="weather-item-val ${pm25G.cls}">${wDay.pm25 != null ? `${wDay.pm25}㎍/㎥ (${pm25G.text})` : '예보 범위 외'}</div>
+              </div>
+            </div>
+            <div style="margin-top:6px; font-weight:600;">${formatRainSnow(wDay)}</div>
+          </div>`;
+      } else {
+        weatherEl.innerHTML = '<div class="weather-box" style="color:#64748b;">🌤️ 이 날짜는 날씨 예보 범위(앞으로 16일) 밖이에요.</div>';
+      }
+
       const list = document.getElementById('eventList'); list.innerHTML = '';
       (state.eventsByDate[key] || []).forEach(ev => {
         const t = getTheme(ev.color);
