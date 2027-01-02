@@ -1,0 +1,25 @@
+name: Make Fixed Key
+
+on:
+  workflow_dispatch:
+
+jobs:
+  make-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Generate Fixed Keystore
+        run: |
+          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          base64 -w 0 debug.keystore > keystore_base64.txt
+
+      - name: Upload Key Text
+        uses: actions/upload-artifact@v4
+        with:
+          name: fixed-key
+          path: keystore_base64.txt
