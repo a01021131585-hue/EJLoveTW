@@ -402,8 +402,8 @@
       '2028-10-02': '추석 연휴', '2028-10-03': '추석', '2028-10-04': '추석 연휴', '2028-10-05': '대체공휴일'
     };
 
-    const APP_VERSION = '1.0.4';
-    const APP_CHANGELOG = '• 설정 탭에 하이닉스 식단표·해피로드2 앱 바로가기 추가\n• 비밀번호 입력 오류 수정';
+    const APP_VERSION = '1.0.5';
+    const APP_CHANGELOG = '• 하이닉스 식단표·해피로드2 앱 바로가기 실행 오류 수정';
     const GITHUB_REPO = 'a01021131585-hue/EJLoveTW';
 
     const APP_PIN = '0706';
@@ -501,15 +501,28 @@
     }
 
     /* ================= 자주 쓰는 앱 바로가기 ================= */
-    function openHynixMenuApp() {
-      const fallback = encodeURIComponent('https://play.google.com/store/apps/details?id=com.gune.hynix');
-      window.location.href = `intent://#Intent;package=com.gune.hynix;S.browser_fallback_url=${fallback};end`;
+    /* ================= 자주 쓰는 앱 바로가기 ================= */
+    async function launchExternalApp(pkg) {
+      const storeUrl = `https://play.google.com/store/apps/details?id=${pkg}`;
+      const AppLauncher = window.Capacitor?.Plugins?.AppLauncher;
+      if (AppLauncher) {
+        try {
+          const { value } = await AppLauncher.canOpenUrl({ url: pkg });
+          if (value) {
+            await AppLauncher.openUrl({ url: pkg });
+            return;
+          }
+        } catch (_) {}
+        try {
+          await AppLauncher.openUrl({ url: storeUrl });
+          return;
+        } catch (_) {}
+      }
+      window.open(storeUrl, '_system');
     }
 
-    function openHappyRoadApp() {
-      const fallback = encodeURIComponent('https://play.google.com/store/apps/details?id=kr.co.wizdome.happyroad');
-      window.location.href = `intent://#Intent;package=kr.co.wizdome.happyroad;S.browser_fallback_url=${fallback};end`;
-    }
+    function openHynixMenuApp() { launchExternalApp('com.gune.hynix'); }
+    function openHappyRoadApp() { launchExternalApp('kr.co.wizdome.happyroad'); }
 
     /* ================= 푸시 알림 (FCM + Supabase) ================= */
     function isPushEnabled() {
