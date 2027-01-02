@@ -37,8 +37,8 @@
     .sync-err { background: #fee2e2; color: #991b1b; }
     .lock-mini-btn { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid #f3a6bd; background: #fff0f4; color: #9d174d; font-weight: 700; cursor: pointer; }
 
-    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
-    .tabs button { padding: 9px 4px; border: none; border-radius: 10px; background: #e4e7f0; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px; }
+    .tabs button { padding: 9px 2px; border: none; border-radius: 10px; background: #e4e7f0; font-weight: 700; font-size: 11px; cursor: pointer; }
     .tabs button.active { background: #ff5c8a; color: #fff; }
 
     .card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 12px; }
@@ -46,16 +46,26 @@
     .controls button { border: none; background: #eee; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
     .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
     .day-name { font-size: 12px; font-weight: 700; color: #666; padding-bottom: 4px; }
-    .cell { min-height: 82px; border-radius: 8px; padding: 4px 3px; border: 1px solid #f0f0f0; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; gap: 2px; overflow: hidden; }
+    .day-name.sun { color: #e03131; }
+    .day-name.sat { color: #1971c2; }
+    .cell { min-height: 86px; border-radius: 8px; padding: 4px 3px; border: 1px solid #f0f0f0; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; gap: 2px; overflow: hidden; }
     .cell.today { border: 2px solid #ff5c8a; }
     .cell.selected { background: #fff0f4; }
     .cell-top { display: flex; justify-content: space-between; align-items: center; gap: 2px; }
     .date-num { font-size: 11px; font-weight: 700; }
+    .date-num.sun, .date-num.holiday { color: #e03131; }
+    .date-num.sat { color: #1971c2; }
     .badge { font-size: 9px; border-radius: 4px; padding: 1px 3px; color: #fff; font-weight: 700; white-space: nowrap; }
     .work { background: #475569; }
     .off { background: #10b981; }
     .cal-events { display: flex; flex-direction: column; gap: 2px; text-align: left; }
     .cal-ev { font-size: 9px; line-height: 1.25; border-radius: 3px; padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .cal-holiday { background: #fff5f5; color: #c92a2a; border: 1px solid #ffc9c9; }
+    .cal-anniv { background: #ffdeeb; color: #a61e4d; }
+    .special-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .special-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .tag-holiday { background: #fee2e2; color: #b91c1c; }
+    .tag-anniv { background: #ffe4e6; color: #be123c; }
 
     .color-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
     .color-chip { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
@@ -65,7 +75,7 @@
     input, textarea, select, button.primary { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #ddd; font-size: 14px; }
     textarea { resize: vertical; min-height: 88px; line-height: 1.45; }
     button.primary { background: #ff5c8a; color: #fff; border: none; font-weight: 700; margin-top: 8px; cursor: pointer; }
-    button.primary:disabled { opacity: 0.65; cursor: not-allowed; }
+    button.primary:disabled { background: #cbd5e1; color: #64748b; opacity: 1; cursor: not-allowed; }
     .event-item, .memo-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; background: #f9f9fc; border-radius: 10px; margin-top: 8px; font-size: 13px; border-left: 4px solid #ff5c8a; }
     .memo-item { align-items: flex-start; border-left: none; }
     .memo-text { white-space: pre-wrap; word-break: break-word; flex: 1; line-height: 1.5; }
@@ -76,6 +86,8 @@
     .anniv-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
     .dday { font-weight: 700; color: #ff5c8a; }
     .hidden { display: none; }
+
+    .version-box { background: #f8fafc; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; color: #475569; display: flex; justify-content: space-between; align-items: center; }
 
     .gallery-wall {
       background: radial-gradient(circle at top, #f7f4ef 0%, #eae4dc 100%);
@@ -165,6 +177,7 @@
       <button type="button" id="tabAnniv" onclick="switchTab('anniv')">기념일</button>
       <button type="button" id="tabMemo" onclick="switchTab('memo')">메모장</button>
       <button type="button" id="tabPhoto" onclick="switchTab('photo')">사진첩</button>
+      <button type="button" id="tabSettings" onclick="switchTab('settings')">설정</button>
     </div>
 
     <div id="viewCal">
@@ -179,7 +192,8 @@
 
       <div class="card">
         <strong id="selectedDateTitle">날짜를 선택하세요</strong>
-        <div id="shiftInfo" style="font-size:13px; color:#555; margin-top:4px;"></div>
+        <div id="specialTags" class="special-tags"></div>
+        <div id="shiftInfo" style="font-size:13px; color:#555; margin-top:6px;"></div>
         <div id="eventList"></div>
         <div style="margin-top:10px;">
           <input type="text" id="eventInput" placeholder="일정 입력 (예: 영화 보기, 병원 예약)" />
@@ -233,8 +247,25 @@
       </div>
       <div class="gallery-wall" id="photoList"></div>
     </div>
+
+    <div id="viewSettings" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>앱 업데이트</strong>
+          <button type="button" class="del-btn" onclick="checkAppUpdate(true)">다시 확인</button>
+        </div>
+        <div class="version-box">
+          <span>현재 버전: <strong id="currentVersionText">v1.0.0</strong></span>
+          <span id="updateStatusText" style="font-weight:700; color:#64748b;">확인 중...</span>
+        </div>
+        <button type="button" class="primary" id="updateDownloadBtn" disabled onclick="downloadLatestApk()">
+          최신 버전입니다
+        </button>
+      </div>
+    </div>
   </div>
 
+  <!-- 일정 색상 모달 -->
   <div id="colorModal" class="modal-backdrop hidden" onclick="closeColorModal(event)">
     <div class="modal-card">
       <strong>컬러 테마 선택</strong>
@@ -243,6 +274,7 @@
     </div>
   </div>
 
+  <!-- 일정 수정 모달 -->
   <div id="editEventModal" class="modal-backdrop hidden" onclick="closeEditModal(event)">
     <div class="modal-card">
       <strong>일정 내용 수정</strong>
@@ -254,6 +286,37 @@
     </div>
   </div>
 
+  <!-- 메모 수정 모달 -->
+  <div id="editMemoModal" class="modal-backdrop hidden" onclick="closeEditMemoModal(event)">
+    <div class="modal-card">
+      <strong>메모 내용 수정</strong>
+      <div style="margin-top:10px;">
+        <textarea id="editMemoInput" placeholder="수정할 메모 내용"></textarea>
+        <button type="button" class="primary" onclick="saveEditedMemo()">수정 저장</button>
+        <button type="button" class="del-btn" style="width:100%; padding:8px; margin-top:6px;" onclick="closeEditMemoModal()">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사진첩 수정 모달 -->
+  <div id="editPhotoModal" class="modal-backdrop hidden" onclick="closeEditPhotoModal(event)">
+    <div class="modal-card">
+      <strong>사진 정보 수정</strong>
+      <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <select id="editPhotoFrameSelect">
+          <option value="gold">액자: 로즈 골드 몰딩</option>
+          <option value="wood">액자: 빈티지 우드 프레임</option>
+          <option value="black">액자: 갤러리 블랙 액자</option>
+          <option value="polaroid">액자: 클래식 폴라로이드</option>
+        </select>
+        <input type="text" id="editPhotoCaptionInput" placeholder="한 줄 기록 입력" />
+        <button type="button" class="primary" onclick="saveEditedPhoto()">수정 저장</button>
+        <button type="button" class="del-btn" style="width:100%; padding:8px;" onclick="closeEditPhotoModal()">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사진 크게 보기 모달 -->
   <div id="lightboxModal" class="modal-backdrop hidden" onclick="closeLightbox(event)">
     <div class="modal-card" style="max-width:460px; padding:12px;">
       <img id="lightboxImg" class="lightbox-img" src="" alt="" />
@@ -276,6 +339,45 @@
       violet:   { name: '소프트 바이올렛', main: '#a78bfa', bg: '#ede9fe', text: '#5b21b6' }
     };
 
+    // 한국 고정 양력 공휴일
+    const KR_FIXED_HOLIDAYS = {
+      '01-01': '신정',
+      '03-01': '삼일절',
+      '05-05': '어린이날',
+      '06-06': '현충일',
+      '08-15': '광복절',
+      '10-03': '개천절',
+      '10-09': '한글날',
+      '12-25': '성탄절'
+    };
+
+    // 한국 음력 공휴일 및 대체공휴일 (2025~2028)
+    const KR_LUNAR_AND_SUB_HOLIDAYS = {
+      // 2025
+      '2025-01-27': '임시공휴일', '2025-01-28': '설날 연휴', '2025-01-29': '설날', '2025-01-30': '설날 연휴',
+      '2025-03-03': '대체공휴일', '2025-05-06': '대체공휴일',
+      '2025-10-05': '추석 연휴', '2025-10-06': '추석', '2025-10-07': '추석 연휴', '2025-10-08': '대체공휴일',
+      // 2026
+      '2026-02-16': '설날 연휴', '2026-02-17': '설날', '2026-02-18': '설날 연휴',
+      '2026-03-02': '대체공휴일', '2026-05-24': '부처님오신날', '2026-05-25': '대체공휴일',
+      '2026-08-17': '대체공휴일',
+      '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
+      '2026-10-05': '대체공휴일',
+      // 2027
+      '2027-02-06': '설날 연휴', '2027-02-07': '설날', '2027-02-08': '설날 연휴', '2027-02-09': '대체공휴일',
+      '2027-05-13': '부처님오신날', '2027-08-16': '대체공휴일',
+      '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴',
+      '2027-10-04': '대체공휴일', '2027-10-11': '대체공휴일',
+      // 2028
+      '2028-01-26': '설날 연휴', '2028-01-27': '설날', '2028-01-28': '설날 연휴',
+      '2028-05-02': '부처님오신날',
+      '2028-10-02': '추석 연휴', '2028-10-03': '추석', '2028-10-04': '추석 연휴', '2028-10-05': '대체공휴일'
+    };
+
+    const APP_VERSION = '1.0.0';
+    // TODO: 본인 GitHub 아이디와 저장소 이름으로 변경하세요 (예: 'taewon/eunjin-taewon-app')
+    const GITHUB_REPO = 'YOUR_GITHUB_ID/YOUR_REPO_NAME';
+
     const APP_PIN = '0706';
     const SUPABASE_URL = 'https://otjhztgnyaajyicugtrk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_whshDKXQvGB0OD5fZ3ur3Q_MUxuNn67';
@@ -292,6 +394,9 @@
     let selectedNewColor = 'rose';
     let editingColorEventId = null;
     let editingTextEventId = null;
+    let editingMemoId = null;
+    let editingPhotoId = null;
+    let latestApkUrl = null;
 
     const state = {
       viewYear: new Date().getFullYear(),
@@ -305,6 +410,33 @@
     function toKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
     function parseDate(str) { const [y, m, d] = str.split('-').map(Number); return new Date(y, m - 1, d); }
     function diffDays(a, b) { return Math.floor((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000); }
+
+    function getKoreanHoliday(dateKey) {
+      if (KR_LUNAR_AND_SUB_HOLIDAYS[dateKey]) return KR_LUNAR_AND_SUB_HOLIDAYS[dateKey];
+      const mmdd = dateKey.slice(5);
+      return KR_FIXED_HOLIDAYS[mmdd] || null;
+    }
+
+    function buildAnnivMap() {
+      const start = parseDate(START_DATE);
+      const map = {};
+      const add = (key, label) => {
+        if (!map[key]) map[key] = [];
+        map[key].push(label);
+      };
+      add(START_DATE, '만난 날');
+      [100,200,300,400,500,600,700,800,900,1000,1500,2000].forEach(n => {
+        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (n - 1));
+        add(toKey(d), `${n}일`);
+      });
+      for (let y = 1; y <= 10; y++) {
+        const d = new Date(start.getFullYear() + y, start.getMonth(), start.getDate());
+        add(toKey(d), `${y}주년`);
+      }
+      return map;
+    }
+    const ANNIV_MAP = buildAnnivMap();
+
     function getRotationShift(dateObj) {
       const diff = diffDays(dateObj, parseDate(BASE_DATE));
       const cycleIndex = Math.floor(diff / 8);
@@ -331,6 +463,70 @@
       state.photos = JSON.parse(localStorage.getItem('et_photos_v1') || '[]');
     }
 
+    /* ================= 앱 업데이트 확인 ================= */
+    function isNewerVersion(latest, current) {
+      const a = latest.replace(/^v/i, '').split('.').map(Number);
+      const b = current.replace(/^v/i, '').split('.').map(Number);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const na = a[i] || 0;
+        const nb = b[i] || 0;
+        if (na > nb) return true;
+        if (na < nb) return false;
+      }
+      return false;
+    }
+
+    async function checkAppUpdate(manual = false) {
+      const statusEl = document.getElementById('updateStatusText');
+      const btn = document.getElementById('updateDownloadBtn');
+      document.getElementById('currentVersionText').textContent = `v${APP_VERSION}`;
+      latestApkUrl = null;
+      btn.disabled = true;
+
+      if (!GITHUB_REPO || GITHUB_REPO.includes('YOUR_GITHUB_ID')) {
+        statusEl.textContent = '저장소 설정 필요';
+        statusEl.style.color = '#92400e';
+        btn.textContent = '업데이트 없음';
+        return;
+      }
+
+      statusEl.textContent = '확인 중...';
+      statusEl.style.color = '#64748b';
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+        if (!res.ok) throw new Error('Release not found');
+        const data = await res.json();
+        const latestVer = (data.tag_name || '').replace(/^v/i, '');
+        const apkAsset = (data.assets || []).find(a => a.name && a.name.toLowerCase().endsWith('.apk'));
+
+        if (latestVer && apkAsset && isNewerVersion(latestVer, APP_VERSION)) {
+          latestApkUrl = apkAsset.browser_download_url;
+          statusEl.textContent = `새 버전 v${latestVer} 발견!`;
+          statusEl.style.color = '#d6336c';
+          btn.disabled = false;
+          btn.textContent = `최신 버전(v${latestVer}) 다운로드`;
+        } else {
+          statusEl.textContent = '최신 버전 사용 중';
+          statusEl.style.color = '#166534';
+          btn.disabled = true;
+          btn.textContent = '최신 버전입니다';
+          if (manual) alert('현재 최신 버전을 사용 중이에요 ♥');
+        }
+      } catch (_) {
+        statusEl.textContent = '확인 실패';
+        statusEl.style.color = '#991b1b';
+        btn.disabled = true;
+        btn.textContent = '업데이트 없음';
+      }
+    }
+
+    function downloadLatestApk() {
+      if (!latestApkUrl) return;
+      window.open(latestApkUrl, '_system');
+    }
+
+    /* ================= 잠금 화면 (하루 1회 로그인 유지) ================= */
     function updatePinDots() {
       document.querySelectorAll('#pinDots .pin-dot').forEach((dot, idx) => dot.classList.toggle('filled', idx < pinInput.length));
     }
@@ -339,7 +535,7 @@
       if (isUnlocking) return;
       isUnlocking = true;
       try {
-        sessionStorage.setItem('et_unlocked', '1');
+        localStorage.setItem('et_unlocked_date', toKey(new Date()));
         pinInput = '';
         updatePinDots();
         document.getElementById('pinError').textContent = '';
@@ -353,6 +549,7 @@
         renderDetail();
         renderMemos();
         renderPhotos();
+        checkAppUpdate(false);
 
         await fetchAllData();
         subscribeRealtime();
@@ -362,7 +559,7 @@
     }
 
     function lockApp() {
-      sessionStorage.removeItem('et_unlocked');
+      localStorage.removeItem('et_unlocked_date');
       pinInput = '';
       updatePinDots();
       document.getElementById('pinError').textContent = '';
@@ -393,6 +590,7 @@
     function backspacePin() { if (!isUnlocking) { pinInput = pinInput.slice(0, -1); updatePinDots(); } }
     function clearPin() { if (!isUnlocking) { pinInput = ''; document.getElementById('pinError').textContent = ''; updatePinDots(); } }
 
+    /* ================= 일정 색상 및 수정 ================= */
     function getTheme(key) { return COLOR_THEMES[key] || COLOR_THEMES.rose; }
     function renderColorPicker() {
       const row = document.getElementById('newEventColorRow');
@@ -456,6 +654,7 @@
       if (error) { target.content = prev; saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 수정 실패: ' + error.message); }
     }
 
+    /* ================= Supabase 동기화 ================= */
     async function fetchAllData() {
       if (!sb) { setSyncPill('local', '로컬 모드'); return; }
       const [evRes, memoRes, photoRes] = await Promise.all([
@@ -502,51 +701,93 @@
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'et_memos', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
           const { eventType, new: n, old: o } = payload;
-          if (eventType === 'INSERT' && n && !state.memos.some(m => m.id === n.id)) state.memos.unshift(n);
-          else if (eventType === 'DELETE' && o) state.memos = state.memos.filter(m => m.id !== o.id);
-          else { fetchAllData(); return; }
+          if (eventType === 'INSERT' && n && !state.memos.some(m => m.id === n.id)) {
+            state.memos.unshift(n);
+          } else if (eventType === 'UPDATE' && n) {
+            const target = state.memos.find(m => m.id === n.id);
+            if (target) target.content = n.content;
+          } else if (eventType === 'DELETE' && o) {
+            state.memos = state.memos.filter(m => m.id !== o.id);
+          } else { fetchAllData(); return; }
           saveLocalFallback(); renderMemos();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'et_photos', filter: `couple_room=eq.${COUPLE_ROOM}` }, payload => {
           const { eventType, new: n, old: o } = payload;
-          if (eventType === 'INSERT' && n && !state.photos.some(p => p.id === n.id)) state.photos.unshift(n);
-          else if (eventType === 'DELETE' && o) state.photos = state.photos.filter(p => p.id !== o.id);
-          else { fetchAllData(); return; }
+          if (eventType === 'INSERT' && n && !state.photos.some(p => p.id === n.id)) {
+            state.photos.unshift(n);
+          } else if (eventType === 'UPDATE' && n) {
+            const target = state.photos.find(p => p.id === n.id);
+            if (target) { target.caption = n.caption; target.frame_style = n.frame_style; }
+          } else if (eventType === 'DELETE' && o) {
+            state.photos = state.photos.filter(p => p.id !== o.id);
+          } else { fetchAllData(); return; }
           saveLocalFallback(); renderPhotos();
         })
         .subscribe(status => { if (status === 'SUBSCRIBED') setSyncPill('live', '실시간 동기화'); });
     }
 
+    /* ================= 달력 & 일정 ================= */
     function renderCalendar() {
       const grid = document.getElementById('calendarGrid'); grid.innerHTML = '';
       document.getElementById('monthTitle').textContent = `${state.viewYear}년 ${state.viewMonth + 1}월`;
-      ['일','월','화','수','목','금','토'].forEach(d => { const el = document.createElement('div'); el.className = 'day-name'; el.textContent = d; grid.appendChild(el); });
+      ['일','월','화','수','목','금','토'].forEach((d, idx) => {
+        const el = document.createElement('div');
+        el.className = 'day-name' + (idx === 0 ? ' sun' : idx === 6 ? ' sat' : '');
+        el.textContent = d;
+        grid.appendChild(el);
+      });
       const first = new Date(state.viewYear, state.viewMonth, 1);
       const lastDay = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
       for (let i = 0; i < first.getDay(); i++) grid.appendChild(document.createElement('div'));
       const todayKey = toKey(new Date());
+
       for (let d = 1; d <= lastDay; d++) {
         const dateObj = new Date(state.viewYear, state.viewMonth, d);
-        const key = toKey(dateObj); const shift = getRotationShift(dateObj);
+        const key = toKey(dateObj);
+        const dow = dateObj.getDay();
+        const shift = getRotationShift(dateObj);
+        const holiday = getKoreanHoliday(key);
+        const annivs = ANNIV_MAP[key] || [];
         const dayEvents = state.eventsByDate[key] || [];
+
         const cell = document.createElement('div');
         cell.className = 'cell' + (key === todayKey ? ' today' : '') + (key === state.selectedDate ? ' selected' : '');
         cell.onclick = () => { state.selectedDate = key; renderCalendar(); renderDetail(); };
-        const previewHtml = dayEvents.slice(0, 2).map(ev => {
+
+        const numClass = holiday ? 'holiday' : (dow === 0 ? 'sun' : dow === 6 ? 'sat' : '');
+
+        let itemsHtml = '';
+        if (holiday) itemsHtml += `<div class="cal-ev cal-holiday">${escapeHtml(holiday)}</div>`;
+        annivs.forEach(a => { itemsHtml += `<div class="cal-ev cal-anniv">♥ ${escapeHtml(a)}</div>`; });
+
+        const maxEv = (holiday || annivs.length) ? 1 : 2;
+        itemsHtml += dayEvents.slice(0, maxEv).map(ev => {
           const t = getTheme(ev.color);
           return `<div class="cal-ev" style="background:${t.bg};color:${t.text};">${escapeHtml(ev.content)}</div>`;
-        }).join('') + (dayEvents.length > 2 ? `<div class="cal-ev">+${dayEvents.length - 2}개 더</div>` : '');
-        cell.innerHTML = `<div class="cell-top"><span class="date-num">${d}</span><span class="badge ${shift.isOff ? 'off' : 'work'}">${shift.label}</span></div><div class="cal-events">${previewHtml}</div>`;
+        }).join('') + (dayEvents.length > maxEv ? `<div class="cal-ev">+${dayEvents.length - maxEv}개 더</div>` : '');
+
+        cell.innerHTML = `<div class="cell-top"><span class="date-num ${numClass}">${d}</span><span class="badge ${shift.isOff ? 'off' : 'work'}">${shift.label}</span></div><div class="cal-events">${itemsHtml}</div>`;
         grid.appendChild(cell);
       }
     }
 
     function renderDetail() {
-      const shift = getRotationShift(parseDate(state.selectedDate));
-      document.getElementById('selectedDateTitle').textContent = state.selectedDate;
+      const key = state.selectedDate;
+      const shift = getRotationShift(parseDate(key));
+      const holiday = getKoreanHoliday(key);
+      const annivs = ANNIV_MAP[key] || [];
+
+      document.getElementById('selectedDateTitle').textContent = key;
+
+      const tagsEl = document.getElementById('specialTags');
+      let tagsHtml = '';
+      if (holiday) tagsHtml += `<span class="special-tag tag-holiday">🇰🇷 ${escapeHtml(holiday)}</span>`;
+      annivs.forEach(a => { tagsHtml += `<span class="special-tag tag-anniv">♥ ${escapeHtml(a)}</span>`; });
+      tagsEl.innerHTML = tagsHtml;
+
       document.getElementById('shiftInfo').textContent = `근무표: ${shift.desc}`;
       const list = document.getElementById('eventList'); list.innerHTML = '';
-      (state.eventsByDate[state.selectedDate] || []).forEach(ev => {
+      (state.eventsByDate[key] || []).forEach(ev => {
         const t = getTheme(ev.color);
         const row = document.createElement('div'); row.className = 'event-item'; row.style.borderLeftColor = t.main;
         row.innerHTML = `
@@ -590,6 +831,7 @@
       if (error) { state.eventsByDate[dateKey] = backup; saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 삭제 실패: ' + error.message); }
     }
 
+    /* ================= 기념일 ================= */
     function renderAnniv() {
       const start = parseDate(START_DATE); const today = new Date();
       document.getElementById('togetherDays').textContent = `${diffDays(today, start) + 1}일째`;
@@ -608,6 +850,7 @@
       });
     }
 
+    /* ================= 메모장 (수정 포함) ================= */
     async function addMemo() {
       const input = document.getElementById('memoInput'); const text = input.value.trim(); if (!text) return;
       input.value = '';
@@ -618,6 +861,34 @@
       const { data, error } = await sb.from('et_memos').insert({ couple_room: COUPLE_ROOM, content: text }).select('id,content,created_at').single();
       if (error) { state.memos = state.memos.filter(m => m.id !== tempId); saveLocalFallback(); renderMemos(); alert('메모 저장 실패: ' + error.message); }
       else if (data) { const idx = state.memos.findIndex(m => m.id === tempId); if (idx !== -1) state.memos[idx] = data; saveLocalFallback(); renderMemos(); }
+    }
+
+    function openEditMemoModal(id) {
+      const target = state.memos.find(m => String(m.id) === String(id));
+      if (!target) return;
+      editingMemoId = target.id;
+      document.getElementById('editMemoInput').value = target.content;
+      document.getElementById('editMemoModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('editMemoInput').focus(), 50);
+    }
+    function closeEditMemoModal(e) {
+      if (e && e.target.id !== 'editMemoModal') return;
+      editingMemoId = null;
+      document.getElementById('editMemoModal').classList.add('hidden');
+    }
+    async function saveEditedMemo() {
+      const id = editingMemoId;
+      const newText = document.getElementById('editMemoInput').value.trim();
+      if (!id || !newText) return;
+      const target = state.memos.find(m => String(m.id) === String(id));
+      if (!target) return;
+      const prev = target.content;
+      target.content = newText;
+      closeEditMemoModal();
+      saveLocalFallback(); renderMemos();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_memos').update({ content: newText }).eq('id', id).eq('couple_room', COUPLE_ROOM);
+      if (error) { target.content = prev; saveLocalFallback(); renderMemos(); alert('메모 수정 실패: ' + error.message); }
     }
 
     async function deleteMemo(id) {
@@ -635,11 +906,20 @@
       state.memos.forEach(m => {
         const timeStr = new Date(m.created_at).toLocaleString('ko-KR');
         const row = document.createElement('div'); row.className = 'memo-item';
-        row.innerHTML = `<div style="flex:1; min-width:0;"><div class="memo-text">${escapeHtml(m.content)}</div><div class="memo-meta">${escapeHtml(timeStr)}</div></div><button type="button" class="del-btn" onclick="deleteMemo('${m.id}')">삭제</button>`;
+        row.innerHTML = `
+          <div style="flex:1; min-width:0;">
+            <div class="memo-text">${escapeHtml(m.content)}</div>
+            <div class="memo-meta">${escapeHtml(timeStr)}</div>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="edit-btn" onclick="openEditMemoModal('${m.id}')">수정</button>
+            <button type="button" class="del-btn" onclick="deleteMemo('${m.id}')">삭제</button>
+          </div>`;
         list.appendChild(row);
       });
     }
 
+    /* ================= 사진첩 (수정 포함) ================= */
     function compressImageFile(file, maxSize = 840, quality = 0.72) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -704,6 +984,44 @@
       setTimeout(() => { statusEl.textContent = ''; }, 2500);
     }
 
+    function openEditPhotoModal(id) {
+      const target = state.photos.find(p => String(p.id) === String(id));
+      if (!target) return;
+      editingPhotoId = target.id;
+      document.getElementById('editPhotoFrameSelect').value = target.frame_style || 'gold';
+      document.getElementById('editPhotoCaptionInput').value = target.caption || '';
+      document.getElementById('editPhotoModal').classList.remove('hidden');
+    }
+    function closeEditPhotoModal(e) {
+      if (e && e.target.id !== 'editPhotoModal') return;
+      editingPhotoId = null;
+      document.getElementById('editPhotoModal').classList.add('hidden');
+    }
+    async function saveEditedPhoto() {
+      const id = editingPhotoId;
+      if (!id) return;
+      const newCaption = document.getElementById('editPhotoCaptionInput').value.trim();
+      const newFrame = document.getElementById('editPhotoFrameSelect').value;
+      const target = state.photos.find(p => String(p.id) === String(id));
+      if (!target) return;
+      const prevCaption = target.caption;
+      const prevFrame = target.frame_style;
+      target.caption = newCaption;
+      target.frame_style = newFrame;
+      closeEditPhotoModal();
+      saveLocalFallback(); renderPhotos();
+      if (!sb || String(id).startsWith('temp-')) return;
+      const { error } = await sb.from('et_photos')
+        .update({ caption: newCaption, frame_style: newFrame })
+        .eq('id', id).eq('couple_room', COUPLE_ROOM);
+      if (error) {
+        target.caption = prevCaption;
+        target.frame_style = prevFrame;
+        saveLocalFallback(); renderPhotos();
+        alert('사진 수정 실패: ' + error.message);
+      }
+    }
+
     async function deletePhoto(id) {
       const backup = [...state.photos]; state.photos = state.photos.filter(p => p.id !== id);
       saveLocalFallback(); renderPhotos();
@@ -745,13 +1063,17 @@
               <div class="frame-caption">${escapeHtml(p.caption || '우리의 순간 ♥')}</div>
               <div class="frame-footer">
                 <span>${escapeHtml(timeStr)}</span>
-                <button type="button" class="del-btn" onclick="deletePhoto('${p.id}')">삭제</button>
+                <div class="btn-group">
+                  <button type="button" class="edit-btn" onclick="openEditPhotoModal('${p.id}')">수정</button>
+                  <button type="button" class="del-btn" onclick="deletePhoto('${p.id}')">삭제</button>
+                </div>
               </div>
             </div>
           </div>`;
       }).join('');
     }
 
+    /* ================= 탭 & 달력 이동 ================= */
     function changeMonth(delta) {
       state.viewMonth += delta;
       if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
@@ -760,7 +1082,7 @@
     }
 
     function switchTab(tab) {
-      ['cal','anniv','memo','photo'].forEach(t => {
+      ['cal','anniv','memo','photo','settings'].forEach(t => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
         document.getElementById('view' + cap).classList.toggle('hidden', t !== tab);
         document.getElementById('tab' + cap).classList.toggle('active', t === tab);
@@ -768,9 +1090,10 @@
       if (tab === 'anniv') renderAnniv();
       if (tab === 'memo') renderMemos();
       if (tab === 'photo') renderPhotos();
+      if (tab === 'settings') checkAppUpdate(false);
     }
 
-    if (sessionStorage.getItem('et_unlocked') === '1') {
+    if (localStorage.getItem('et_unlocked_date') === toKey(new Date())) {
       unlockApp();
     }
   </script>
