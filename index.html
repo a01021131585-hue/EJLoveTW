@@ -330,7 +330,7 @@
           <button type="button" class="del-btn" onclick="checkAppUpdate(true)">다시 확인</button>
         </div>
         <div class="version-box">
-          <span>현재 버전: <strong id="currentVersionText">v1.0.10</strong></span>
+          <span>현재 버전: <strong id="currentVersionText">v1.0.11</strong></span>
           <span id="updateStatusText" style="font-weight:700; color:#64748b;">확인 중...</span>
         </div>
         <div id="updateNotesBox" class="update-notes hidden">
@@ -440,8 +440,8 @@
       '2028-10-02': '추석 연휴', '2028-10-03': '추석', '2028-10-04': '추석 연휴', '2028-10-05': '대체공휴일'
     };
 
-    const APP_VERSION = '1.0.10';
-    const APP_CHANGELOG = '• 상세 날씨에 눈·비 시간대 및 예상 강수·적설량 표시\n• 설정 탭 지역별 날씨 검색창 입력 오류 수정';
+    const APP_VERSION = '1.0.11';
+    const APP_CHANGELOG = '• 지역별 날씨 검색 시 대한민국 주요 도시 우선 검색되도록 개선';
     const GITHUB_REPO = 'a01021131585-hue/EJLoveTW';
 
     const APP_PIN = '0706';
@@ -787,9 +787,13 @@
 
       resultEl.innerHTML = '<div class="weather-box">🔍 지역 날씨를 검색하는 중...</div>';
       try {
-        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ko&format=json`);
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=ko&format=json`);
         const geoData = await geoRes.json();
-        const place = (geoData.results || [])[0];
+        const results = geoData.results || [];
+        const krResults = results.filter(r => r.country_code === 'KR');
+        const candidates = krResults.length ? krResults : results;
+        candidates.sort((a, b) => (b.population || 0) - (a.population || 0));
+        const place = candidates[0];
         if (!place) {
           resultEl.innerHTML = '<div class="weather-box">검색 결과가 없어요. (예: 서울, 이천, 강릉, 부산)</div>';
           return;
