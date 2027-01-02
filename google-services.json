@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "572168043567",
+    "project_id": "taewonlee-53001",
+    "storage_bucket": "taewonlee-53001.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:572168043567:android:671d67cc0b2959e59c1ada",
+        "android_client_info": {
+          "package_name": "com.eunjin.taewon"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATfDHQfmQzkJOVo1v__vNeVdxdE9B5iIQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
