@@ -46,11 +46,12 @@ jobs:
       - name: Initialize Capacitor & Build APK
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets @capacitor/push-notifications
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets @capacitor/push-notifications @capacitor/app-launcher
           npx cap init "은지니랑 태워니랑" "com.couple.eunjintaewon" --web-dir www
           npx cap add android
           cp google-services.json android/app/google-services.json
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i 's|</manifest>|<queries><package android:name="com.gune.hynix" /><package android:name="kr.co.wizdome.happyroad" /></queries></manifest>|' android/app/src/main/AndroidManifest.xml
           mkdir -p resources
           cp icon.png resources/icon.png
           npx capacitor-assets generate --android
