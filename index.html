@@ -326,7 +326,7 @@
           <button type="button" class="del-btn" onclick="checkAppUpdate(true)">다시 확인</button>
         </div>
         <div class="version-box">
-          <span>현재 버전: <strong id="currentVersionText">v1.0.8</strong></span>
+          <span>현재 버전: <strong id="currentVersionText">v1.0.9</strong></span>
           <span id="updateStatusText" style="font-weight:700; color:#64748b;">확인 중...</span>
         </div>
         <div id="updateNotesBox" class="update-notes hidden">
@@ -436,8 +436,8 @@
       '2028-10-02': '추석 연휴', '2028-10-03': '추석', '2028-10-04': '추석 연휴', '2028-10-05': '대체공휴일'
     };
 
-    const APP_VERSION = '1.0.8';
-    const APP_CHANGELOG = '• 달력 근무조별 시간대(A 04시·B 10시·C 20시) 체감온도 표시\n• 날짜별 최고/최저·체감·미세먼지·눈/비 소식 추가\n• 설정 탭 지역별 날씨 검색 기능 추가';
+    const APP_VERSION = '1.0.9';
+    const APP_CHANGELOG = '• 근무조별 시간대(A 04시·B 10시·C 20시) 날씨 알림 예약 기능 추가\n• 달력 체감온도를 앱 실행 현재 시간 기준으로 변경';
     const GITHUB_REPO = 'a01021131585-hue/EJLoveTW';
 
     const APP_PIN = '0706';
@@ -448,6 +448,7 @@
     const BASE_DATE = '2026-12-25';
     const ROTATION = ['B', 'C', 'A'];
     const SHIFT_WEATHER_HOUR = { A: '04:00', B: '10:00', C: '20:00' };
+    const SHIFT_WEATHER_HOUR_NUM = { A: 4, B: 10, C: 20 };
     const SHIFT_WEATHER_LABEL = { A: '새벽 4시', B: '오전 10시', C: '저녁 8시' };
 
     const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -477,6 +478,7 @@
 
     const weatherState = {
       locationName: '위치 확인 중',
+      current: null,
       byDate: {}
     };
 
@@ -647,6 +649,58 @@
       });
     }
 
+    /* ================= 근무조별 시간대 날씨 알림 예약 ================= */
+    async function scheduleShiftWeatherNotifications() {
+      const LocalNotifications = window.Capacitor?.Plugins?.LocalNotifications;
+      if (!LocalNotifications) return;
+
+      try {
+        let perm = await LocalNotifications.checkPermissions();
+        if (perm.display !== 'granted') {
+          perm = await LocalNotifications.requestPermissions();
+        }
+        if (perm.display !== 'granted') return;
+
+        const pending = await LocalNotifications.getPending();
+        if (pending?.notifications?.length) {
+          await LocalNotifications.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+        }
+
+        const nowMs = Date.now();
+        const notifications = [];
+        let idCounter = 5000;
+
+        Object.keys(weatherState.byDate).sort().forEach(dateKey => {
+          const wDay = weatherState.byDate[dateKey];
+          const [y, m, d] = dateKey.split('-').map(Number);
+          const shift = getRotationShift(new Date(y, m - 1, d));
+          const targetHourNum = SHIFT_WEATHER_HOUR_NUM[shift.team];
+          const targetHourStr = SHIFT_WEATHER_HOUR[shift.team];
+          const timeLabel = SHIFT_WEATHER_LABEL[shift.team];
+
+          const fireAt = new Date(y, m - 1, d, targetHourNum, 0, 0);
+          if (fireAt.getTime() <= nowMs) return;
+
+          const appTemp = wDay.hourlyApp?.[targetHourStr];
+          const wInfo = weatherCodeInfo(wDay.hourlyCode?.[targetHourStr] ?? wDay.code);
+          const tempText = appTemp != null ? `체감 ${Math.round(appTemp)}°` : '';
+          const minMaxText = `최고 ${Math.round(wDay.tMax)}° / 최저 ${Math.round(wDay.tMin)}°`;
+          const rainText = wDay.snowfall > 0 ? '눈 소식' : (wDay.precipSum > 0 ? '비 소식' : `강수확률 ${Math.round(wDay.precipProb || 0)}%`);
+
+          notifications.push({
+            id: idCounter++,
+            title: `${wInfo.icon} ${shift.team}조 ${timeLabel} 날씨 (${weatherState.locationName})`,
+            body: `${wInfo.text} · ${tempText} (${minMaxText}) · ${rainText}`,
+            schedule: { at: fireAt }
+          });
+        });
+
+        if (notifications.length) {
+          await LocalNotifications.schedule({ notifications });
+        }
+      } catch (_) {}
+    }
+
     async function loadMyLocationWeather(manual = false) {
       const locEl = document.getElementById('weatherLocLabel');
       if (locEl) locEl.textContent = '📍 위치 날씨 불러오는 중...';
@@ -654,11 +708,14 @@
         const pos = await getCurrentCoords();
         const bundle = await fetchWeatherBundle(pos.lat, pos.lon);
         weatherState.locationName = pos.label;
+        weatherState.current = bundle.current;
         weatherState.byDate = bundle.byDate;
-        if (locEl) locEl.textContent = `📍 ${pos.label} 기준 (A 04시 · B 10시 · C 20시 체감)`;
+        const nowH = new Date().getHours();
+        if (locEl) locEl.textContent = `📍 ${pos.label} · 현재(${nowH}시) 체감온도`;
         renderCalendar();
         renderDetail();
-        if (manual) alert('현재 위치 날씨를 새로고침했어요!');
+        scheduleShiftWeatherNotifications();
+        if (manual) alert('현재 위치 날씨를 새로고침하고 근무조별 알림을 예약했어요!');
       } catch (_) {
         if (locEl) locEl.textContent = '📍 날씨 불러오기 실패';
       }
@@ -1105,6 +1162,7 @@
       const lastDay = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
       for (let i = 0; i < first.getDay(); i++) grid.appendChild(document.createElement('div'));
       const todayKey = toKey(new Date());
+      const nowHourStr = String(new Date().getHours()).padStart(2, '0') + ':00';
 
       for (let d = 1; d <= lastDay; d++) {
         const dateObj = new Date(state.viewYear, state.viewMonth, d);
@@ -1123,11 +1181,13 @@
 
         let weatherHtml = '';
         const wDay = weatherState.byDate[key];
-        if (wDay) {
-          const targetHour = SHIFT_WEATHER_HOUR[shift.team];
-          const appTemp = wDay.hourlyApp?.[targetHour];
+        if (key === todayKey && weatherState.current && weatherState.current.apparent_temperature != null) {
+          const wInfo = weatherCodeInfo(weatherState.current.weather_code ?? wDay?.code ?? 0);
+          weatherHtml = `<div class="cal-weather">${wInfo.icon}${Math.round(weatherState.current.apparent_temperature)}°</div>`;
+        } else if (wDay) {
+          const appTemp = wDay.hourlyApp?.[nowHourStr];
           if (appTemp != null) {
-            const wInfo = weatherCodeInfo(wDay.hourlyCode?.[targetHour] ?? wDay.code);
+            const wInfo = weatherCodeInfo(wDay.hourlyCode?.[nowHourStr] ?? wDay.code);
             weatherHtml = `<div class="cal-weather">${wInfo.icon}${Math.round(appTemp)}°</div>`;
           }
         }
