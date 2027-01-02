@@ -33,6 +33,11 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Restore Fixed Keystore
+        run: |
+          mkdir -p ~/.android
+          echo "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" | base64 -d > ~/.android/debug.keystore
+
       - name: Prepare web files
         run: |
           mkdir -p www
@@ -45,6 +50,7 @@ jobs:
           npx cap init "은지니랑 태워니랑" "com.couple.eunjintaewon" --web-dir www
           npx cap add android
           cp google-services.json android/app/google-services.json
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
           mkdir -p resources
           cp icon.png resources/icon.png
           npx capacitor-assets generate --android
