@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,6 +15,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Read APP_VERSION from index.html
+        id: ver
+        run: |
+          VERSION=$(grep -oP "const APP_VERSION = '\K[^']+" index.html)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -49,3 +58,10 @@ jobs:
         with:
           name: eunjin-taewon-app
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: 은지니랑 태워니랑 v${{ steps.ver.outputs.version }}
+          files: android/app/build/outputs/apk/debug/app-debug.apk
