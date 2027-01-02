@@ -41,7 +41,7 @@ jobs:
       - name: Initialize Capacitor & Build APK
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets @capacitor/push-notifications @capacitor/app-launcher
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets @capacitor/push-notifications @capacitor/app-launcher @capacitor/local-notifications
           npx cap init "은지니랑 태워니랑" "com.couple.eunjintaewon" --web-dir www
           npx cap add android
           cp google-services.json android/app/google-services.json
