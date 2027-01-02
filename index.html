@@ -87,6 +87,16 @@
     .dday { font-weight: 700; color: #ff5c8a; }
     .hidden { display: none; }
 
+    /* 설정 탭 */
+    .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; }
+    .setting-title { font-size: 14px; font-weight: 700; color: #222; }
+    .setting-desc { font-size: 12px; color: #666; margin-top: 3px; line-height: 1.4; }
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 999px; transition: 0.2s; }
+    .slider::before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .switch input:checked + .slider { background: #ff5c8a; }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
     .version-box { background: #f8fafc; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; color: #475569; display: flex; justify-content: space-between; align-items: center; }
 
     .gallery-wall {
@@ -250,6 +260,20 @@
 
     <div id="viewSettings" class="hidden">
       <div class="card">
+        <strong>푸시 알림 설정</strong>
+        <div class="setting-row" style="margin-top:6px;">
+          <div>
+            <div class="setting-title">수정 알림 받기</div>
+            <div class="setting-desc">상대방이 일정이나 메모를 수정했을 때만<br>휴대폰 상단에 푸시 알림을 받습니다.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="pushToggle" onchange="togglePushSetting(this.checked)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong>앱 업데이트</strong>
           <button type="button" class="del-btn" onclick="checkAppUpdate(true)">다시 확인</button>
@@ -339,44 +363,31 @@
       violet:   { name: '소프트 바이올렛', main: '#a78bfa', bg: '#ede9fe', text: '#5b21b6' }
     };
 
-    // 한국 고정 양력 공휴일
     const KR_FIXED_HOLIDAYS = {
-      '01-01': '신정',
-      '03-01': '삼일절',
-      '05-05': '어린이날',
-      '06-06': '현충일',
-      '08-15': '광복절',
-      '10-03': '개천절',
-      '10-09': '한글날',
-      '12-25': '성탄절'
+      '01-01': '신정', '03-01': '삼일절', '05-05': '어린이날', '06-06': '현충일',
+      '08-15': '광복절', '10-03': '개천절', '10-09': '한글날', '12-25': '성탄절'
     };
 
-    // 한국 음력 공휴일 및 대체공휴일 (2025~2028)
     const KR_LUNAR_AND_SUB_HOLIDAYS = {
-      // 2025
       '2025-01-27': '임시공휴일', '2025-01-28': '설날 연휴', '2025-01-29': '설날', '2025-01-30': '설날 연휴',
       '2025-03-03': '대체공휴일', '2025-05-06': '대체공휴일',
       '2025-10-05': '추석 연휴', '2025-10-06': '추석', '2025-10-07': '추석 연휴', '2025-10-08': '대체공휴일',
-      // 2026
       '2026-02-16': '설날 연휴', '2026-02-17': '설날', '2026-02-18': '설날 연휴',
       '2026-03-02': '대체공휴일', '2026-05-24': '부처님오신날', '2026-05-25': '대체공휴일',
       '2026-08-17': '대체공휴일',
-      '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
-      '2026-10-05': '대체공휴일',
-      // 2027
+      '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴', '2026-10-05': '대체공휴일',
       '2027-02-06': '설날 연휴', '2027-02-07': '설날', '2027-02-08': '설날 연휴', '2027-02-09': '대체공휴일',
       '2027-05-13': '부처님오신날', '2027-08-16': '대체공휴일',
       '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴',
       '2027-10-04': '대체공휴일', '2027-10-11': '대체공휴일',
-      // 2028
       '2028-01-26': '설날 연휴', '2028-01-27': '설날', '2028-01-28': '설날 연휴',
       '2028-05-02': '부처님오신날',
       '2028-10-02': '추석 연휴', '2028-10-03': '추석', '2028-10-04': '추석 연휴', '2028-10-05': '대체공휴일'
     };
 
     const APP_VERSION = '1.0.0';
-    // TODO: 본인 GitHub 아이디와 저장소 이름으로 변경하세요 (예: 'taewon/eunjin-taewon-app')
-    const GITHUB_REPO = 'tw0666@naver.com/Everyday2@';
+    // TODO: 본인 GitHub 아이디와 저장소 이름으로 변경하세요 (예: 'a01021131585-hue/저장소이름')
+    const GITHUB_REPO = 'YOUR_GITHUB_ID/YOUR_REPO_NAME';
 
     const APP_PIN = '0706';
     const SUPABASE_URL = 'https://otjhztgnyaajyicugtrk.supabase.co';
@@ -388,9 +399,21 @@
 
     const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
+    // 기기 고유 ID (본인 수정 시 본인 폰에는 알림 제외)
+    function getDeviceId() {
+      let id = localStorage.getItem('et_device_id');
+      if (!id) {
+        id = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        localStorage.setItem('et_device_id', id);
+      }
+      return id;
+    }
+    const DEVICE_ID = getDeviceId();
+
     let pinInput = '';
     let realtimeChannel = null;
     let isUnlocking = false;
+    let pushListenersReady = false;
     let selectedNewColor = 'rose';
     let editingColorEventId = null;
     let editingTextEventId = null;
@@ -413,17 +436,13 @@
 
     function getKoreanHoliday(dateKey) {
       if (KR_LUNAR_AND_SUB_HOLIDAYS[dateKey]) return KR_LUNAR_AND_SUB_HOLIDAYS[dateKey];
-      const mmdd = dateKey.slice(5);
-      return KR_FIXED_HOLIDAYS[mmdd] || null;
+      return KR_FIXED_HOLIDAYS[dateKey.slice(5)] || null;
     }
 
     function buildAnnivMap() {
       const start = parseDate(START_DATE);
       const map = {};
-      const add = (key, label) => {
-        if (!map[key]) map[key] = [];
-        map[key].push(label);
-      };
+      const add = (key, label) => { if (!map[key]) map[key] = []; map[key].push(label); };
       add(START_DATE, '만난 날');
       [100,200,300,400,500,600,700,800,900,1000,1500,2000].forEach(n => {
         const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (n - 1));
@@ -461,6 +480,47 @@
       state.eventsByDate = JSON.parse(localStorage.getItem('et_events_v2') || '{}');
       state.memos = JSON.parse(localStorage.getItem('et_memos_v2') || '[]');
       state.photos = JSON.parse(localStorage.getItem('et_photos_v1') || '[]');
+    }
+
+    /* ================= 푸시 알림 (FCM + Supabase) ================= */
+    function isPushEnabled() {
+      return localStorage.getItem('et_push_enabled') !== 'false';
+    }
+
+    async function initPushNotifications() {
+      const PushNotifications = window.Capacitor?.Plugins?.PushNotifications;
+      if (!PushNotifications || !sb || !isPushEnabled()) return;
+
+      try {
+        let perm = await PushNotifications.checkPermissions();
+        if (perm.receive !== 'granted') {
+          perm = await PushNotifications.requestPermissions();
+        }
+        if (perm.receive !== 'granted') return;
+
+        if (!pushListenersReady) {
+          pushListenersReady = true;
+          PushNotifications.addListener('registration', async (tokenObj) => {
+            if (!tokenObj?.value) return;
+            await sb.from('et_push_tokens').upsert({
+              device_id: DEVICE_ID,
+              couple_room: COUPLE_ROOM,
+              token: tokenObj.value,
+              updated_at: new Date().toISOString()
+            });
+          });
+        }
+        await PushNotifications.register();
+      } catch (_) {}
+    }
+
+    async function togglePushSetting(enabled) {
+      localStorage.setItem('et_push_enabled', enabled ? 'true' : 'false');
+      if (enabled) {
+        await initPushNotifications();
+      } else if (sb) {
+        await sb.from('et_push_tokens').delete().eq('device_id', DEVICE_ID);
+      }
     }
 
     /* ================= 앱 업데이트 확인 ================= */
@@ -543,6 +603,7 @@
         document.getElementById('lockScreen').classList.add('hidden');
         document.getElementById('appRoot').classList.remove('hidden');
 
+        document.getElementById('pushToggle').checked = isPushEnabled();
         loadLocalFallback();
         renderColorPicker();
         renderCalendar();
@@ -550,6 +611,7 @@
         renderMemos();
         renderPhotos();
         checkAppUpdate(false);
+        initPushNotifications();
 
         await fetchAllData();
         subscribeRealtime();
@@ -622,7 +684,7 @@
       const prev = target.color; target.color = colorKey;
       saveLocalFallback(); renderCalendar(); renderDetail();
       if (!sb || String(id).startsWith('temp-')) return;
-      const { error } = await sb.from('et_events').update({ color: colorKey }).eq('id', id).eq('couple_room', COUPLE_ROOM);
+      const { error } = await sb.from('et_events').update({ color: colorKey, updated_by: DEVICE_ID }).eq('id', id).eq('couple_room', COUPLE_ROOM);
       if (error) { target.color = prev; saveLocalFallback(); renderCalendar(); renderDetail(); alert('색상 변경 실패: ' + error.message); }
     }
 
@@ -650,7 +712,7 @@
       closeEditModal();
       saveLocalFallback(); renderCalendar(); renderDetail();
       if (!sb || String(id).startsWith('temp-')) return;
-      const { error } = await sb.from('et_events').update({ content: newText }).eq('id', id).eq('couple_room', COUPLE_ROOM);
+      const { error } = await sb.from('et_events').update({ content: newText, updated_by: DEVICE_ID }).eq('id', id).eq('couple_room', COUPLE_ROOM);
       if (error) { target.content = prev; saveLocalFallback(); renderCalendar(); renderDetail(); alert('일정 수정 실패: ' + error.message); }
     }
 
@@ -887,7 +949,7 @@
       closeEditMemoModal();
       saveLocalFallback(); renderMemos();
       if (!sb || String(id).startsWith('temp-')) return;
-      const { error } = await sb.from('et_memos').update({ content: newText }).eq('id', id).eq('couple_room', COUPLE_ROOM);
+      const { error } = await sb.from('et_memos').update({ content: newText, updated_by: DEVICE_ID }).eq('id', id).eq('couple_room', COUPLE_ROOM);
       if (error) { target.content = prev; saveLocalFallback(); renderMemos(); alert('메모 수정 실패: ' + error.message); }
     }
 
